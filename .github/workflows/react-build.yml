@@ -1,13 +1,15 @@
+
 name: React Build
 
 on:
   push:
     branches:
       - main
-      - 'feature/**'
-
-permissions:
-  contents: read
+      - feature/auth-tactics
+      - feature/tactics-board
+  pull_request:
+    branches:
+      - main
 
 jobs:
   build:

@@ -20,6 +20,7 @@
  */
 
 import React, { useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useSelector, useDispatch } from 'react-redux'
 import {
   CBadge,
@@ -163,8 +164,30 @@ const AppHeader = () => {
               <CIcon icon={cilEnvelopeOpen} size="lg" />
             </CNavLink>
           </CNavItem>
+        
         </CHeaderNav>
+
+    
+{/* 로그인 / 회원가입 버튼 */}
+<div className="d-flex align-items-center gap-2 ms-3 me-2">
+  <Link
+    to="/authentication/login"
+    className="btn btn-outline-primary"
+  >
+    로그인
+  </Link>
+
+  <Link
+    to="/authentication/register"
+    className="btn btn-primary"
+  >
+    회원가입
+  </Link>
+</div>
+
+
         <CHeaderNav>
+
           <li className="nav-item py-1">
             <div className="vr h-100 mx-2 text-body text-opacity-75"></div>
           </li>
