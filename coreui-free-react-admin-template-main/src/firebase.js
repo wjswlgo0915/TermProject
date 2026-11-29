@@ -4,12 +4,12 @@ import { getAuth } from 'firebase/auth'
 import { getFirestore } from 'firebase/firestore'
 
 const firebaseConfig = {
-  apiKey: '여기에_API_KEY',
-  authDomain: '여기에_AUTH_DOMAIN',
-  projectId: '여기에_PROJECT_ID',
-  storageBucket: '여기에_STORAGE_BUCKET',
-  messagingSenderId: '여기에_MESSAGING_SENDER_ID',
-  appId: '여기에_APP_ID',
+  apiKey: 'AIzaSyA06bjbpdn4aDxX8xQjpXY3S8FboapR4Tg',
+  authDomain: 'term-project-b7f88.firebaseapp.com',
+  projectId: 'term-project-b7f88',
+  storageBucket: 'term-project-b7f88.firebasestorage.app',
+  messagingSenderId: '101931554705',
+  appId: '1:101931554705:web:7e7fc600e6af4c4da96c30',
 }
 
 const app = initializeApp(firebaseConfig)
