@@ -8,6 +8,7 @@ import {
   CFormInput,
 } from '@coreui/react'
 import { onAuthStateChanged } from 'firebase/auth'
+
 import {
   addDoc,
   collection,
@@ -15,8 +16,10 @@ import {
   doc,
   onSnapshot,
   query,
+  updateDoc,
   where,
 } from 'firebase/firestore'
+
 import { auth, db } from '../../firebase'
 
 const TacticsList = () => {
@@ -132,6 +135,43 @@ const TacticsList = () => {
     }
   }
 
+  // 저장된 전술 이름 수정
+  const handleUpdate = async (tacticId, currentName) => {
+    if (!user) {
+      alert('로그인이 필요합니다.')
+      return
+    }
+
+    const newName = window.prompt('새 전술 이름을 입력하세요.', currentName)
+
+    // 취소 버튼을 누른 경우
+    if (newName === null) {
+      return
+    }
+
+    // 빈 이름은 저장하지 않음
+    if (!newName.trim()) {
+      alert('전술 이름을 입력해 주세요.')
+      return
+    }
+
+    // 기존 이름과 같으면 수정하지 않음
+    if (newName.trim() === currentName) {
+      return
+    }
+
+    setError('')
+
+    try {
+      await updateDoc(doc(db, 'tactics', tacticId), {
+        name: newName.trim(),
+      })
+    } catch (err) {
+      console.error(err)
+      setError('전술 수정에 실패했습니다.')
+    }
+  }
+
   return (
     <CCard>
       <CCardHeader>
@@ -145,6 +185,7 @@ const TacticsList = () => {
           <p>전술을 저장하려면 먼저 로그인해 주세요.</p>
         ) : (
           <>
+            
             <div className="d-flex gap-2 mb-4">
               <CFormInput
                 placeholder="전술 이름을 입력하세요"
@@ -161,6 +202,7 @@ const TacticsList = () => {
                 {loading ? '저장 중...' : '추가'}
               </CButton>
             </div>
+
 
             {error && (
               <p className="text-danger">{error}</p>
@@ -181,15 +223,29 @@ const TacticsList = () => {
                       {tactic.name} ({tactic.formation})
                     </span>
 
-                    <CButton
-                      color="danger"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => handleDelete(tactic.id)}
-                      disabled={deletingId !== null}
-                    >
-                      {deletingId === tactic.id ? '삭제 중...' : '삭제'}
-                    </CButton>
+                    
+                    <div className="d-flex gap-2">
+                      <CButton
+                        color="primary"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => handleUpdate(tactic.id, tactic.name)}
+                        disabled={deletingId !== null}
+                      >
+                        수정
+                      </CButton>
+
+                      <CButton
+                        color="danger"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => handleDelete(tactic.id)}
+                        disabled={deletingId !== null}
+                      >
+                        {deletingId === tactic.id ? '삭제 중...' : '삭제'}
+                      </CButton>
+                    </div>
+
                   </li>
                 ))}
               </ul>
