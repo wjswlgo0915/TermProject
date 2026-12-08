@@ -1,242 +1,159 @@
-/**
- * AppHeader Component
- *
- * Main application header with navigation, theme switcher, and user menu.
- * Features include:
- * - Sidebar toggle button
- * - Search button with keyboard shortcut and recent searches modal
- * - Primary navigation links
- * - Notification and action icons
- * - Theme switcher (light/dark/auto)
- * - User dropdown menu
- * - Breadcrumb navigation
- * - Sticky positioning with scroll shadow effect
- *
- * @component
- * @example
- * return (
- *   <AppHeader />
- * )
- */
 
 import React, { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useSelector, useDispatch } from 'react-redux'
 import {
-  CBadge,
   CContainer,
   CDropdown,
   CDropdownItem,
   CDropdownMenu,
   CDropdownToggle,
-  CFormInput,
   CHeader,
   CHeaderNav,
   CHeaderToggler,
-  CListGroup,
-  CListGroupItem,
-  CModal,
-  CModalBody,
-  CModalHeader,
-  CModalTitle,
-  CNavLink,
-  CNavItem,
-  CSearchButton,
   useColorModes,
 } from '@coreui/react'
 import CIcon from '@coreui/icons-react'
 import {
-  cilBell,
   cilContrast,
-  cilEnvelopeOpen,
-  cilList,
   cilMenu,
   cilMoon,
   cilSun,
 } from '@coreui/icons'
+import { onAuthStateChanged } from 'firebase/auth'
+import { auth } from '../firebase'
 
 import { AppBreadcrumb } from './index'
 import { AppHeaderDropdown } from './header/index'
 
-/**
- * AppHeader functional component
- *
- * Manages header UI including:
- * - Redux integration for sidebar state
- * - Theme management with CoreUI useColorModes hook
- * - Scroll-based shadow effect
- * - Responsive navigation
- *
- * @returns {React.ReactElement} Header component with navigation and controls
- */
 const AppHeader = () => {
-  const headerRef = useRef()
-  const { colorMode, setColorMode } = useColorModes('coreui-free-react-admin-template-theme')
-  const [searchVisible, setSearchVisible] = useState(false)
+  const headerRef = useRef(null)
+  const [user, setUser] = useState(null)
+  const [authLoading, setAuthLoading] = useState(true)
+
+  const { colorMode, setColorMode } = useColorModes(
+    'coreui-free-react-admin-template-theme',
+  )
 
   const dispatch = useDispatch()
   const sidebarShow = useSelector((state) => state.sidebarShow)
 
+  // 로그인 상태 확인
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+      setUser(currentUser)
+      setAuthLoading(false)
+    })
+
+    return () => unsubscribe()
+  }, [])
+
+  // 스크롤 시 헤더 그림자
   useEffect(() => {
     const handleScroll = () => {
-      headerRef.current &&
-        headerRef.current.classList.toggle('shadow-sm', document.documentElement.scrollTop > 0)
+      if (headerRef.current) {
+        headerRef.current.classList.toggle(
+          'shadow-sm',
+          document.documentElement.scrollTop > 0,
+        )
+      }
     }
 
     document.addEventListener('scroll', handleScroll)
-    return () => document.removeEventListener('scroll', handleScroll)
+
+    return () => {
+      document.removeEventListener('scroll', handleScroll)
+    }
   }, [])
 
   return (
     <CHeader position="sticky" className="mb-4 p-0" ref={headerRef}>
-      <CContainer className="border-bottom px-4" fluid>
+      <CContainer
+        className="border-bottom px-4 d-flex align-items-center"
+        fluid
+        style={{ minHeight: '64px' }}
+      >
+        {/* 사이드바 버튼 */}
         <CHeaderToggler
-          onClick={() => dispatch({ type: 'set', sidebarShow: !sidebarShow })}
+          onClick={() =>
+            dispatch({ type: 'set', sidebarShow: !sidebarShow })
+          }
           style={{ marginInlineStart: '-14px' }}
         >
           <CIcon icon={cilMenu} size="lg" />
         </CHeaderToggler>
-        <CSearchButton
-          onTrigger={() => setSearchVisible(true)}
-          aria-label="Open search dialog"
-          aria-controls="app-header-search-modal"
-        />
-        <CModal
-          id="app-header-search-modal"
-          visible={searchVisible}
-          onClose={() => setSearchVisible(false)}
-          aria-labelledby="app-header-search-modal-title"
-        >
-          <CModalHeader>
-            <CModalTitle id="app-header-search-modal-title" className="w-100">
-              <CFormInput type="search" placeholder="Search" aria-label="Search" />
-            </CModalTitle>
-          </CModalHeader>
-          <CModalBody>
-            <p className="text-body-secondary small mb-2">Recent searches</p>
-            <CListGroup flush>
-              <CListGroupItem
-                as="button"
-                type="button"
-                className="d-flex justify-content-between align-items-center"
-              >
-                CoreUI components overview
-                <CBadge color="secondary" shape="rounded-pill">
-                  Open
-                </CBadge>
-              </CListGroupItem>
-              <CListGroupItem
-                as="button"
-                type="button"
-                className="d-flex justify-content-between align-items-center"
-              >
-                Modal dialog examples
-                <CBadge color="secondary" shape="rounded-pill">
-                  Open
-                </CBadge>
-              </CListGroupItem>
-              <CListGroupItem
-                as="button"
-                type="button"
-                className="d-flex justify-content-between align-items-center"
-              >
-                Sidebar navigation customization
-                <CBadge color="secondary" shape="rounded-pill">
-                  Open
-                </CBadge>
-              </CListGroupItem>
-            </CListGroup>
-          </CModalBody>
-        </CModal>
-        <CHeaderNav className="ms-auto">
-          <CNavItem>
-            <CNavLink href="#">
-              <CIcon icon={cilBell} size="lg" />
-            </CNavLink>
-          </CNavItem>
-          <CNavItem>
-            <CNavLink href="#">
-              <CIcon icon={cilList} size="lg" />
-            </CNavLink>
-          </CNavItem>
-          <CNavItem>
-            <CNavLink href="#">
-              <CIcon icon={cilEnvelopeOpen} size="lg" />
-            </CNavLink>
-          </CNavItem>
-        
-        </CHeaderNav>
 
-    
-{/* 로그인 / 회원가입 버튼 */}
-<div className="d-flex align-items-center gap-2 ms-3 me-2">
-  <Link
-    to="/authentication/login"
-    className="btn btn-outline-primary"
-  >
-    로그인
-  </Link>
+        <div className="ms-auto d-flex align-items-center gap-3">
 
-  <Link
-    to="/authentication/register"
-    className="btn btn-primary"
-  >
-    회원가입
-  </Link>
-</div>
-
-
-        <CHeaderNav>
-
-          <li className="nav-item py-1">
-            <div className="vr h-100 mx-2 text-body text-opacity-75"></div>
-          </li>
-          <CDropdown variant="nav-item" placement="bottom-end">
-            <CDropdownToggle caret={false}>
-              {colorMode === 'dark' ? (
-                <CIcon icon={cilMoon} size="lg" />
-              ) : colorMode === 'auto' ? (
-                <CIcon icon={cilContrast} size="lg" />
-              ) : (
-                <CIcon icon={cilSun} size="lg" />
-              )}
-            </CDropdownToggle>
-            <CDropdownMenu>
-              <CDropdownItem
-                active={colorMode === 'light'}
-                className="d-flex align-items-center"
-                as="button"
-                type="button"
-                onClick={() => setColorMode('light')}
+          {/* 로그인하지 않았을 때만 버튼 표시 */}
+          {!authLoading && !user && (
+            <div className="d-flex align-items-center gap-2">
+              <Link
+                to="/authentication/login"
+                className="btn btn-outline-primary"
               >
-                <CIcon className="me-2" icon={cilSun} size="lg" /> Light
-              </CDropdownItem>
-              <CDropdownItem
-                active={colorMode === 'dark'}
-                className="d-flex align-items-center"
-                as="button"
-                type="button"
-                onClick={() => setColorMode('dark')}
+                로그인
+              </Link>
+
+              <Link
+                to="/authentication/register"
+                className="btn btn-primary"
               >
-                <CIcon className="me-2" icon={cilMoon} size="lg" /> Dark
-              </CDropdownItem>
-              <CDropdownItem
-                active={colorMode === 'auto'}
-                className="d-flex align-items-center"
-                as="button"
-                type="button"
-                onClick={() => setColorMode('auto')}
+                회원가입
+              </Link>
+            </div>
+          )}
+
+          {/* 테마 변경 */}
+          <CHeaderNav className="d-flex align-items-center">
+            <CDropdown variant="nav-item" placement="bottom-end">
+              <CDropdownToggle
+                caret={false}
+                className="d-flex align-items-center justify-content-center"
+                style={{ width: '40px', height: '40px' }}
               >
-                <CIcon className="me-2" icon={cilContrast} size="lg" /> Auto
-              </CDropdownItem>
-            </CDropdownMenu>
-          </CDropdown>
-          <li className="nav-item py-1">
-            <div className="vr h-100 mx-2 text-body text-opacity-75"></div>
-          </li>
-          <AppHeaderDropdown />
-        </CHeaderNav>
+                {colorMode === 'dark' ? (
+                  <CIcon icon={cilMoon} size="lg" />
+                ) : colorMode === 'auto' ? (
+                  <CIcon icon={cilContrast} size="lg" />
+                ) : (
+                  <CIcon icon={cilSun} size="lg" />
+                )}
+              </CDropdownToggle>
+
+              <CDropdownMenu>
+                <CDropdownItem
+                  active={colorMode === 'light'}
+                  onClick={() => setColorMode('light')}
+                >
+                  <CIcon icon={cilSun} className="me-2" />
+                  라이트 모드
+                </CDropdownItem>
+
+                <CDropdownItem
+                  active={colorMode === 'dark'}
+                  onClick={() => setColorMode('dark')}
+                >
+                  <CIcon icon={cilMoon} className="me-2" />
+                  다크 모드
+                </CDropdownItem>
+
+                <CDropdownItem
+                  active={colorMode === 'auto'}
+                  onClick={() => setColorMode('auto')}
+                >
+                  <CIcon icon={cilContrast} className="me-2" />
+                  시스템 설정
+                </CDropdownItem>
+              </CDropdownMenu>
+            </CDropdown>
+
+            {/* 프로필 메뉴 */}
+            <AppHeaderDropdown />
+          </CHeaderNav>
+        </div>
       </CContainer>
+
       <CContainer className="px-4" fluid>
         <AppBreadcrumb />
       </CContainer>
