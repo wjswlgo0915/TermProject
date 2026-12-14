@@ -175,13 +175,15 @@ const TacticBoard = () => {
   const date = match.date ?? match.matchDate
 
   return (
-    <section className="tb-page mb-4" data-coreui-theme="dark" aria-label="축구 전술판">
+    <section className="tb-page" data-coreui-theme="dark" aria-label="축구 전술판">
       <header className="tb-header d-flex flex-wrap justify-content-between align-items-center gap-2">
         <CButton
           color="link"
-          className="p-0 fs-4"
+          className="tb-back"
           aria-label="뒤로가기"
-          onClick={() => navigate(-1)}
+          onClick={() =>
+            window.history.state?.idx > 0 ? navigate(-1) : navigate('/', { replace: true })
+          }
         >
           ←
         </CButton>

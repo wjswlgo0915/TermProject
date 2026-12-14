@@ -1,10 +1,36 @@
+﻿/* Limit the full-screen layout to the mounted tactics editor. */
+.sidebar:has(~ .wrapper .tb-page),
+.wrapper:has(.tb-page) > :is(.header, .footer) {
+  display: none !important;
+}
+.wrapper:has(.tb-page) {
+  padding-inline: 0;
+  background: #101724;
+}
+.wrapper > .body > .container-lg:has(> .tb-page) {
+  max-width: none;
+  padding-inline: 0 !important;
+}
+.tb-header .tb-back.btn {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  font-size: 2rem;
+  line-height: 1;
+  color: #fff;
+}
+.tb-header .tb-back:hover {
+  background: #243247;
+}
 .tb-page {
   --orange: #ff913e;
   container-type: inline-size;
   padding: clamp(12px, 2vw, 24px);
   color: #f5f8ff;
   background: #101724;
-  border-radius: 14px;
+  min-height: 100dvh;
   overflow-wrap: anywhere;
 }
 .tb-header .btn-link,
@@ -34,7 +60,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
-  margin-block: 1.25rem;
+  margin-top: 1.25rem;
 }
 @media (min-width: 1025px) {
   @container (min-width: 760px) {
@@ -46,7 +72,7 @@
 .tactic-board-pitch {
   position: relative;
   container-type: inline-size;
-  min-height: clamp(410px, 124cqw, 740px);
+  min-height: max(clamp(410px, 124cqw, 700px), calc(100dvh - 230px));
   border-radius: 0.75rem;
   background: repeating-linear-gradient(#152d46 0 10%, #19334e 10% 20%);
 }
