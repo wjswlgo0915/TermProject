@@ -11,27 +11,35 @@ import { subscribeToTactics } from './tacticRepository'
 // Decorator + Factory 연결
 const createValidatedTactic = withTacticValidation(createTactic)
 
-// Facade 패턴: 여러 기능을 하나의 서비스로 제공
+// Facade 패턴: 전술 관리 기능 통합
 export const tacticFacade = {
-  // 전술 추가
-  add(name, userId) {
+  // 경기 정보 저장
+  add(name, userId, matchInfo = {}) {
     const tactic = createValidatedTactic(name, userId)
-    const command = new AddTacticCommand(tactic)
+
+    const match = {
+      ...tactic,
+      homeTeam: matchInfo.homeTeam || '',
+      awayTeam: matchInfo.awayTeam || '',
+      matchDate: matchInfo.matchDate || '',
+    }
+
+    const command = new AddTacticCommand(match)
     return command.execute()
   },
 
-  // 전술 목록 구독
+  // 저장된 경기 목록 조회
   subscribe(userId, onSuccess, onError) {
     return subscribeToTactics(userId, onSuccess, onError)
   },
 
-  // 전술 이름 수정
+  // 경기 제목 수정
   rename(tacticId, name) {
     const command = new RenameTacticCommand(tacticId, name)
     return command.execute()
   },
 
-  // 전술 삭제
+  // 경기 삭제
   remove(tacticId) {
     const command = new DeleteTacticCommand(tacticId)
     return command.execute()

@@ -19,6 +19,7 @@ import {
 } from '@coreui/react'
 
 import CIcon from '@coreui/icons-react'
+import { cilLowVision } from '@coreui/icons'
 import { logo } from 'src/assets/brand/logo'
 import { eye } from 'src/assets/icons/eye'
 
@@ -74,14 +75,15 @@ const Login = () => {
               <CCard className="p-4">
                 <CCardBody className="d-flex flex-column gap-4">
                   <h2 className="h5 text-center mb-0">
-                    Login to your account
+                    로그인
                   </h2>
 
                   <CForm className="row gy-3" onSubmit={handleLogin}>
                     <CCol xs={12}>
                       <CFormLabel htmlFor="email">
-                        Email address
+                        이메일
                       </CFormLabel>
+
                       <CFormInput
                         id="email"
                         type="email"
@@ -96,10 +98,11 @@ const Login = () => {
                     <CCol xs={12}>
                       <div className="d-flex justify-content-between">
                         <CFormLabel htmlFor="password">
-                          Password
+                          비밀번호
                         </CFormLabel>
+
                         <Link to="/authentication/reset-password">
-                          I forgot password
+                          비밀번호를 잊으셨나요?
                         </Link>
                       </div>
 
@@ -107,7 +110,7 @@ const Login = () => {
                         <CFormInput
                           id="password"
                           type={showPassword ? 'text' : 'password'}
-                          placeholder="Your password"
+                          placeholder="비밀번호를 입력하세요"
                           autoComplete="current-password"
                           value={password}
                           onChange={(event) =>
@@ -115,6 +118,7 @@ const Login = () => {
                           }
                           required
                         />
+
                         <CInputGroupText>
                           <CButton
                             type="button"
@@ -122,14 +126,18 @@ const Login = () => {
                             className="p-0 link-secondary"
                             aria-label={
                               showPassword
-                                ? 'Hide password'
-                                : 'Show password'
+                                ? '비밀번호 숨기기'
+                                : '비밀번호 보기'
                             }
+                            aria-pressed={showPassword}
                             onClick={() =>
                               setShowPassword(!showPassword)
                             }
                           >
-                            <CIcon icon={eye} size="sm" />
+                            <CIcon
+                              icon={showPassword ? cilLowVision : eye}
+                              size="sm"
+                            />
                           </CButton>
                         </CInputGroupText>
                       </CInputGroup>
@@ -150,7 +158,7 @@ const Login = () => {
                         className="w-100"
                         disabled={loading}
                       >
-                        {loading ? '로그인 중...' : 'Sign in'}
+                        {loading ? '로그인 중...' : '로그인'}
                       </CButton>
                     </CCol>
                   </CForm>
@@ -158,9 +166,9 @@ const Login = () => {
               </CCard>
 
               <div className="text-center text-body-secondary">
-                Need an account?{' '}
+                아직 계정이 없나요?{' '}
                 <Link to="/authentication/register">
-                  Sign up
+                  회원가입
                 </Link>
               </div>
             </div>
