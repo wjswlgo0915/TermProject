@@ -1,5 +1,5 @@
 
-import { initializeApp } from 'firebase/app'
+import { initializeApp, getApp, getApps } from 'firebase/app'
 import { getAuth } from 'firebase/auth'
 import { getFirestore } from 'firebase/firestore'
 
@@ -12,7 +12,10 @@ const firebaseConfig = {
   appId: '1:101931554705:web:7e7fc600e6af4c4da96c30',
 }
 
-const app = initializeApp(firebaseConfig)
+
+const app = getApps().length > 0
+  ? getApp()
+  : initializeApp(firebaseConfig)
 
 export const auth = getAuth(app)
 export const db = getFirestore(app)
