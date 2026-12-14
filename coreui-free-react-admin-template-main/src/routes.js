@@ -18,7 +18,7 @@ import React from 'react'
 // Dashboard
 const Dashboard = React.lazy(() => import('./views/dashboard/Dashboard'))
 const TacticBoard = React.lazy(() => import('./views/tactic-board/TacticBoard'))
-
+const TacticsList = React.lazy(() => import('./views/tactics/TacticsList'))
 // Components
 const Accordion = React.lazy(() => import('./views/components/accordion/Accordion'))
 const Alerts = React.lazy(() => import('./views/components/alerts/Alerts'))
@@ -85,6 +85,7 @@ const Widgets = React.lazy(() => import('./views/widgets/Widgets'))
  */
 export const routes = [
   { path: '/tactic-board', name: '축구 전술판', element: TacticBoard },
+  { path: '/tactics', name: '내 전술 관리', element: TacticsList },
   { path: '/', exact: true, name: 'Home' },
   { path: '/dashboard', name: 'Dashboard', element: Dashboard },
   { path: '/components', name: 'Components', element: Accordion, exact: true },
