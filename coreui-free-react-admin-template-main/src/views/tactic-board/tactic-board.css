@@ -1,22 +1,91 @@
+﻿/* Limit the full-screen layout to the mounted tactics editor. */
+.sidebar:has(~ .wrapper .tb-page),
+.wrapper:has(.tb-page) > :is(.header, .footer) {
+  display: none !important;
+}
+.wrapper:has(.tb-page) {
+  padding-inline: 0;
+  background: #101724;
+}
+.wrapper > .body > .container-lg:has(> .tb-page) {
+  max-width: none;
+  padding-inline: 0 !important;
+}
+.tb-header .tb-back.btn {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  font-size: 2rem;
+  line-height: 1;
+  color: #fff;
+}
+.tb-header .tb-back:hover {
+  background: #243247;
+}
+.tb-page {
+  --orange: #ff913e;
+  container-type: inline-size;
+  padding: clamp(12px, 2vw, 24px);
+  color: #f5f8ff;
+  background: #101724;
+  min-height: 100dvh;
+  overflow-wrap: anywhere;
+}
+.tb-header .btn-link,
+.tb-page time,
+.tb-page small {
+  color: #b5c3d7;
+  text-decoration: none;
+  font-size: 0.875rem;
+}
+.tb-header h1 small,
+.tb-settings h2 small {
+  color: var(--orange);
+}
+.tb-page .btn:disabled {
+  opacity: 0.7;
+}
+.tb-page .tb-accent:disabled {
+  color: #181e27;
+  background: var(--orange);
+  border-color: transparent;
+  font-weight: 700;
+}
+.tb-page .tb-accent[aria-current] {
+  opacity: 1;
+}
+.tb-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  margin-top: 1.25rem;
+}
+@media (min-width: 1025px) {
+  @container (min-width: 760px) {
+    .tb-layout {
+      grid-template-columns: minmax(0, 65fr) minmax(280px, 35fr);
+    }
+  }
+}
 .tactic-board-pitch {
   position: relative;
-  width: min(100%, 34rem);
-  aspect-ratio: 2 / 3;
-  margin-inline: auto;
-  border-radius: 0.5rem;
-  background: repeating-linear-gradient(#176044 0 10%, #1c6d4e 10% 20%);
+  container-type: inline-size;
+  min-height: max(clamp(410px, 124cqw, 700px), calc(100dvh - 230px));
+  border-radius: 0.75rem;
+  background: repeating-linear-gradient(#152d46 0 10%, #19334e 10% 20%);
 }
-
 .tactic-board-markings {
   position: absolute;
   inset: 4% 6%;
-  border: 2px solid #d4f2e0;
+  border: 2px solid rgb(255 255 255 / 75%);
 }
 
 .tactic-board-halfway {
   position: absolute;
   inset: 50% 0 auto;
-  border-top: 2px solid #d4f2e0;
+  border-top: 2px solid rgb(255 255 255 / 75%);
 }
 
 .tactic-board-circle {
@@ -26,7 +95,7 @@
   left: 50%;
   top: 50%;
   transform: translate(-50%, -50%);
-  border: 2px solid #d4f2e0;
+  border: 2px solid rgb(255 255 255 / 75%);
   border-radius: 50%;
 }
 
@@ -34,7 +103,7 @@
   position: absolute;
   inset-inline: 23%;
   height: 16%;
-  border: 2px solid #d4f2e0;
+  border: 2px solid rgb(255 255 255 / 75%);
 }
 
 .tactic-board-area-top {
@@ -60,23 +129,126 @@
   gap: 0.15rem;
   transform: translate(-50%, -50%);
 }
-
-.tactic-board-number {
-  display: grid;
-  width: clamp(1.5rem, 5vw, 2.25rem);
-  aspect-ratio: 1;
-  place-items: center;
-  border-radius: 50%;
-  background: #fff;
-  color: #173526;
-  font-weight: 700;
+.tactic-board-area::before {
+  content: '';
+  position: absolute;
+  inset-inline: 27%;
+  height: 37%;
+  border: inherit;
 }
-
-.tactic-board-position {
-  padding-inline: 0.25rem;
-  border-radius: 0.25rem;
-  background: #103d2c;
+.tactic-board-area-bottom::before {
+  bottom: 0;
+}
+.tactic-board-area-top::before {
+  top: 0;
+}
+.tactic-board-player {
+  font-size: clamp(10px, 2.4cqw, 15px);
+  white-space: nowrap;
+  line-height: 1.25;
+}
+.tb-marker {
+  width: clamp(21px, 6.5cqw, 44px);
+  aspect-ratio: 1;
+  background: var(--orange);
+  border: 2px solid #ffca95;
+  border-radius: 50%;
+  box-shadow: 0 3px 6px #08152580;
+  margin-bottom: 0.15rem;
+}
+.tb-keeper {
+  background: #20c88b;
+  border-color: #95f4cd;
+}
+.tb-position {
+  padding: 0.12em 0.35em;
+  background: #0d1b2f;
+  border-radius: 4px;
+  font-weight: 600;
+}
+.tb-position {
   color: #fff;
-  font-size: 0.625rem;
-  font-weight: 700;
+  font-size: max(12px, 1em);
+}
+.tb-settings.card {
+  background: #1c2533;
+  color: inherit;
+  border-color: #334053;
+  border-radius: 0.75rem;
+}
+.tb-fields {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.65rem;
+  font-size: 0.9rem;
+}
+.tb-fields :is(input, select) {
+  min-width: 0;
+  background-color: #111a28;
+  color: #fff;
+  border-color: #41516a;
+  font-size: 0.9rem;
+}
+.tb-settings .table {
+  --cui-table-bg: transparent;
+  --cui-table-color: #eef4ff;
+  --cui-table-border-color: #344154;
+  font-size: 0.875rem;
+}
+.tb-settings :is(th, td) {
+  padding: 0.35rem 0.2rem;
+}
+.tb-settings th {
+  color: #b3c0d2;
+  font-weight: 500;
+}
+.tb-settings td:first-child {
+  color: #ffae71;
+  font-weight: 600;
+}
+.tb-settings tr > :last-child {
+  text-align: center;
+}
+.tb-settings td span {
+  display: inline-grid;
+  place-items: center;
+  width: 1.55rem;
+  height: 1.55rem;
+  border-radius: 50%;
+  background: #344258;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+@container (max-width: 320px) {
+  .tb-settings .card-body {
+    padding: 0.65rem;
+  }
+  .tb-page .btn {
+    font-size: 0.78rem;
+    padding-inline: 0.4rem;
+  }
+  .tb-settings .table {
+    font-size: 0.8rem;
+  }
+}
+.tb-main {
+  min-width: 0;
+  container-type: inline-size;
+}
+.tb-settings .tb-add {
+  background: var(--orange);
+  border-color: var(--orange);
+  color: #151c26;
+  font-weight: 600;
+}
+.tb-settings table {
+  table-layout: fixed;
+}
+.tb-settings th:nth-child(2) {
+  width: 44%;
+}
+.tb-header {
+  border-bottom: 1px solid #344154;
+  padding-bottom: 1rem;
 }
