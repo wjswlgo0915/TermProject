@@ -10,13 +10,7 @@ import {
 import { onAuthStateChanged } from 'firebase/auth'
 
 import { auth } from '../../firebase'
-import { createTactic } from '../../patterns/tacticFactory'
-import {
-  saveTactic,
-  subscribeToTactics,
-  renameTactic,
-  removeTactic,
-} from '../../patterns/tacticRepository'
+import { tacticFacade } from '../../patterns/tacticFacade'
 import { sortTactics } from '../../patterns/tacticSortStrategies'
 
 const TacticsList = () => {
@@ -47,8 +41,8 @@ const TacticsList = () => {
         return
       }
 
-      // Repository 패턴: 전술 목록 조회
-      unsubscribeTactics = subscribeToTactics(
+      // Facade: 전술 목록 실시간 구독
+      unsubscribeTactics = tacticFacade.subscribe(
         currentUser.uid,
         (savedTactics) => {
           setTactics(savedTactics)
@@ -66,13 +60,8 @@ const TacticsList = () => {
     }
   }, [])
 
-  // Factory + Repository: 전술 추가
+  // Facade: 전술 추가
   const handleAdd = async () => {
-    if (!tacticName.trim()) {
-      alert('전술 이름을 입력해 주세요.')
-      return
-    }
-
     if (!user) {
       alert('로그인 후 전술을 저장할 수 있습니다.')
       return
@@ -82,22 +71,25 @@ const TacticsList = () => {
     setError('')
 
     try {
-      // Factory 패턴: 전술 데이터 생성
-      const newTactic = createTactic(tacticName, user.uid)
-
-      // Repository 패턴: Firebase에 저장
-      await saveTactic(newTactic)
-
+      await tacticFacade.add(tacticName, user.uid)
       setTacticName('')
     } catch (err) {
       console.error(err)
-      setError('전술 저장에 실패했습니다.')
+
+      if (
+        err.message === '전술 이름을 입력해 주세요.' ||
+        err.message === '전술 이름은 30자 이내로 입력해 주세요.'
+      ) {
+        setError(err.message)
+      } else {
+        setError('전술 저장에 실패했습니다.')
+      }
     } finally {
       setLoading(false)
     }
   }
 
-  // Repository 패턴: 전술 삭제
+  // Facade: 전술 삭제
   const handleDelete = async (tacticId) => {
     if (!user) {
       alert('로그인이 필요합니다.')
@@ -112,7 +104,7 @@ const TacticsList = () => {
     setError('')
 
     try {
-      await removeTactic(tacticId)
+      await tacticFacade.remove(tacticId)
     } catch (err) {
       console.error(err)
       setError('전술 삭제에 실패했습니다.')
@@ -121,7 +113,7 @@ const TacticsList = () => {
     }
   }
 
-  // Repository 패턴: 전술 이름 수정
+  // Facade: 전술 이름 수정
   const handleUpdate = async (tacticId, currentName) => {
     if (!user) {
       alert('로그인이 필요합니다.')
@@ -142,6 +134,11 @@ const TacticsList = () => {
       return
     }
 
+    if (newName.trim().length > 30) {
+      alert('전술 이름은 30자 이내로 입력해 주세요.')
+      return
+    }
+
     if (newName.trim() === currentName) {
       return
     }
@@ -150,7 +147,7 @@ const TacticsList = () => {
     setError('')
 
     try {
-      await renameTactic(tacticId, newName.trim())
+      await tacticFacade.rename(tacticId, newName.trim())
     } catch (err) {
       console.error(err)
       setError('전술 수정에 실패했습니다.')
@@ -159,7 +156,7 @@ const TacticsList = () => {
     }
   }
 
-  // Strategy 패턴: 선택한 정렬 방식으로 전술 목록 정렬
+  // Strategy: 전술 정렬
   const sortedTactics = sortTactics(tactics, sortOrder)
 
   return (
@@ -194,11 +191,9 @@ const TacticsList = () => {
             </div>
 
             {/* 오류 메시지 */}
-            {error && (
-              <p className="text-danger">{error}</p>
-            )}
+            {error && <p className="text-danger">{error}</p>}
 
-            {/* Strategy 패턴: 정렬 방식 선택 */}
+            {/* 전술 정렬 */}
             <div className="mb-3">
               <label htmlFor="tactic-sort" className="form-label">
                 정렬 방식
@@ -216,7 +211,7 @@ const TacticsList = () => {
               </select>
             </div>
 
-            {/* 저장된 전술 목록 */}
+            {/* 전술 목록 */}
             {sortedTactics.length === 0 ? (
               <p className="text-body-secondary">
                 아직 등록된 전술이 없습니다.
@@ -237,17 +232,10 @@ const TacticsList = () => {
                         color="primary"
                         variant="outline"
                         size="sm"
-                        onClick={() =>
-                          handleUpdate(tactic.id, tactic.name)
-                        }
-                        disabled={
-                          deletingId !== null ||
-                          updatingId !== null
-                        }
+                        onClick={() => handleUpdate(tactic.id, tactic.name)}
+                        disabled={deletingId !== null || updatingId !== null}
                       >
-                        {updatingId === tactic.id
-                          ? '수정 중...'
-                          : '수정'}
+                        {updatingId === tactic.id ? '수정 중...' : '수정'}
                       </CButton>
 
                       <CButton
@@ -255,14 +243,9 @@ const TacticsList = () => {
                         variant="outline"
                         size="sm"
                         onClick={() => handleDelete(tactic.id)}
-                        disabled={
-                          deletingId !== null ||
-                          updatingId !== null
-                        }
+                        disabled={deletingId !== null || updatingId !== null}
                       >
-                        {deletingId === tactic.id
-                          ? '삭제 중...'
-                          : '삭제'}
+                        {deletingId === tactic.id ? '삭제 중...' : '삭제'}
                       </CButton>
                     </div>
                   </li>

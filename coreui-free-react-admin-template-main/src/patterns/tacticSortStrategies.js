@@ -1,28 +1,17 @@
 
-const getCreatedTime = (tactic) => {
-  const value = tactic.createdAt
-
-  if (value && typeof value.toMillis === 'function') {
-    return value.toMillis()
-  }
-
-  if (value instanceof Date) {
-    return value.getTime()
-  }
-
-  return 0
-}
-
-// Strategy 패턴: 정렬 방법 정의
+ // Strategy 패턴: Adapter가 변환한 날짜 데이터를 사용
 export const tacticSortStrategies = {
-  newest: (a, b) => getCreatedTime(b) - getCreatedTime(a),
+  // 최신 전술부터 표시
+  newest: (a, b) => b.createdAtMillis - a.createdAtMillis,
 
-  oldest: (a, b) => getCreatedTime(a) - getCreatedTime(b),
+  // 오래된 전술부터 표시
+  oldest: (a, b) => a.createdAtMillis - b.createdAtMillis,
 
+  // 전술 이름 가나다순 정렬
   name: (a, b) => a.name.localeCompare(b.name, 'ko'),
 }
 
-// 선택한 정렬 전략을 실행
+// 선택한 정렬 전략 실행
 export const sortTactics = (tactics, strategy = 'newest') => {
   const compare = tacticSortStrategies[strategy] || tacticSortStrategies.newest
 

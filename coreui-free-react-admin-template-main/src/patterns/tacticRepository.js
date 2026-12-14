@@ -11,15 +11,16 @@ import {
 } from 'firebase/firestore'
 
 import { db } from '../firebase'
+import { adaptTactic } from './tacticAdapter'
 
 const tacticsCollection = collection(db, 'tactics')
 
-// 전술 생성
+// Repository 패턴: 전술 생성
 export const saveTactic = (tactic) => {
   return addDoc(tacticsCollection, tactic)
 }
 
-// 사용자별 전술 목록 실시간 조회
+// Repository + Adapter 패턴: 전술 목록 조회
 export const subscribeToTactics = (userId, onSuccess, onError) => {
   const tacticsQuery = query(
     tacticsCollection,
@@ -29,10 +30,13 @@ export const subscribeToTactics = (userId, onSuccess, onError) => {
   return onSnapshot(
     tacticsQuery,
     (snapshot) => {
-      const tactics = snapshot.docs.map((tacticDoc) => ({
-        ...tacticDoc.data(),
-        id: tacticDoc.id,
-      }))
+      // Firestore 데이터를 Adapter로 변환
+      const tactics = snapshot.docs.map((tacticDoc) =>
+        adaptTactic({
+          ...tacticDoc.data(),
+          id: tacticDoc.id,
+        }),
+      )
 
       onSuccess(tactics)
     },
@@ -40,14 +44,14 @@ export const subscribeToTactics = (userId, onSuccess, onError) => {
   )
 }
 
-// 전술 이름 수정
+// Repository 패턴: 전술 이름 수정
 export const renameTactic = (tacticId, name) => {
   return updateDoc(doc(db, 'tactics', tacticId), {
     name,
   })
 }
 
-// 전술 삭제
+// Repository 패턴: 전술 삭제
 export const removeTactic = (tacticId) => {
   return deleteDoc(doc(db, 'tactics', tacticId))
 }
