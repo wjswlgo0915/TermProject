@@ -47,15 +47,13 @@
 .tb-page .btn:disabled {
   opacity: 0.7;
 }
-.tb-page .tb-accent:disabled {
+.tb-page .tb-accent[aria-pressed='true'] {
   color: #181e27;
   background: var(--orange);
   border-color: transparent;
   font-weight: 700;
 }
-.tb-page .tb-accent[aria-current] {
-  opacity: 1;
-}
+
 .tb-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -107,7 +105,7 @@
   container-type: inline-size;
   min-height: max(clamp(410px, 124cqw, 700px), calc(100dvh - 230px));
   border-radius: 0.75rem;
-  background: repeating-linear-gradient(#152d46 0 10%, #19334e 10% 20%);
+  background: repeating-linear-gradient(#124c3e 0 10%, #185947 10% 20%);
 }
 .tactic-board-markings {
   position: absolute;

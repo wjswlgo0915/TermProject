@@ -508,9 +508,45 @@ const TacticBoard = () => {
   const teams = [match.homeTeam, match.awayTeam].filter(Boolean)
   const date = match.date ?? match.matchDate
 
-  const [selected, setSelected] = React.useState(null)
-  const active = teams.includes(selected) ? selected : (teams[0] ?? '')
   const matchKey = match.id ?? match.matchId ?? [teams, date]
+  const tabsKey = 'tacticnote:tabs:v1:' + JSON.stringify(matchKey)
+  return <MatchBoard key={tabsKey} {...{ teams, date, matchKey, tabsKey, navigate }} />
+}
+
+function MatchBoard({ teams, date, matchKey, tabsKey, navigate }) {
+  const [tabs, setTabs] = React.useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(tabsKey))
+      if (Array.isArray(saved) && saved.length && saved.every((team) => typeof team === 'string'))
+        return saved
+    } catch {
+      // The original single-board data is still read using its existing key.
+    }
+    return [teams[0] ?? '']
+  })
+  const [index, setIndex] = React.useState(0)
+  const [tabsError, setTabsError] = React.useState(false)
+  const team = teams.includes(tabs[index]) ? tabs[index] : (teams[0] ?? '')
+  const storageKey =
+    'tacticnote:board:v1:' +
+    JSON.stringify(index === 0 ? [matchKey, team] : [matchKey, team, index + 1])
+
+  function updateTabs(next) {
+    setTabs(next)
+    try {
+      localStorage.setItem(tabsKey, JSON.stringify(next))
+      setTabsError(false)
+    } catch {
+      setTabsError(true)
+    }
+  }
+  function addTactic() {
+    updateTabs([...tabs, team])
+    setIndex(tabs.length)
+  }
+  function selectTeam(value) {
+    updateTabs(tabs.map((previous, i) => (i === index ? value : previous)))
+  }
   return (
     <section className="tb-page" data-coreui-theme="dark" aria-label="축구 전술판">
       <header className="tb-header d-flex flex-wrap justify-content-between align-items-center gap-2">
@@ -525,27 +561,39 @@ const TacticBoard = () => {
           ←
         </CButton>
       </header>
-      {(teams.length ? teams : ['']).map((team) => {
-        const storageKey = 'tacticnote:board:v1:' + JSON.stringify([matchKey, team])
-        return (
-          <div key={storageKey} hidden={active !== team}>
-            <Editor storageKey={storageKey} teams={teams} team={team} setTeam={setSelected}>
-              <h1 className="h3 fw-bold mb-2">
-                {teams.length === 2 ? teams.join(' vs ') : '축구 전술판'}
-              </h1>
-              {date && <time dateTime={date}>{String(date).replaceAll('-', '.')}</time>}
-              <div className="d-flex flex-wrap gap-2 my-3" aria-label="전술 선택">
-                <CButton size="sm" disabled className="tb-accent" aria-current="true">
-                  1번 전술
-                </CButton>
-                <CButton size="sm" disabled color="light" variant="outline">
-                  + 전술 추가
-                </CButton>
-              </div>
-            </Editor>
-          </div>
-        )
-      })}
+      <Editor
+        key={storageKey}
+        storageKey={storageKey}
+        teams={teams}
+        team={team}
+        setTeam={selectTeam}
+      >
+        <h1 className="h3 fw-bold mb-2">
+          {teams.length === 2 ? teams.join(' vs ') : '축구 전술판'}
+        </h1>
+        {date && <time dateTime={date}>{String(date).replaceAll('-', '.')}</time>}
+        <div className="d-flex flex-wrap gap-2 my-3" role="group" aria-label="전술 선택">
+          {tabs.map((_, i) => (
+            <CButton
+              key={i}
+              size="sm"
+              color="light"
+              variant="outline"
+              className={i === index ? 'tb-accent' : ''}
+              aria-pressed={i === index}
+              onClick={() => setIndex(i)}
+            >
+              {i + 1}번 전술
+            </CButton>
+          ))}
+          <CButton size="sm" color="light" variant="outline" onClick={addTactic}>
+            + 전술 추가
+          </CButton>
+        </div>
+        {tabsError && (
+          <p role="alert">전술 탭을 저장하지 못했습니다. 브라우저 저장 공간을 확인하세요.</p>
+        )}
+      </Editor>
     </section>
   )
 }
