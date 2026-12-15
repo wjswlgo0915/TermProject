@@ -1,5 +1,5 @@
 import TacticBackButton from '../../components/TacticBackButton'
-﻿import React from 'react'
+import React from 'react'
 import CIcon from '@coreui/icons-react'
 import { cilActionUndo, cilReload, cilSwapHorizontal, cilTrash } from '@coreui/icons'
 import { useLocation, useNavigate } from 'react-router-dom'
@@ -22,6 +22,15 @@ import {
 } from '@coreui/react'
 import { parseFormation, buildFormation, placeStarters } from './formation433'
 import './tactic-board.css'
+
+// HTTPS가 아닌 JCloud HTTP 환경에서도 선수/전술 ID를 생성할 수 있도록 처리
+function generateId() {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID()
+  }
+
+  return `id-${Date.now()}-${Math.random().toString(36).slice(2, 11)}`
+}
 
 function SubstitutionMarker({ slot, edit, context }) {
   // Viewing the previous player never changes the active lineup.
@@ -220,7 +229,7 @@ function PlayerDialog({ dialog, players, slots, close, apply, substitute }) {
     )
       return setError('선발 골키퍼는 1명만 등록할 수 있습니다.')
     const slot = starter ? current?.slot || 'starter' : ''
-    const player = { id: current?.id ?? crypto.randomUUID(), name, number, position, slot }
+    const player = { id: current?.id ?? generateId(), name, number, position, slot }
     apply(current ? players.map((p) => (p.id === current.id ? player : p)) : [...players, player])
   }
   return (
@@ -271,6 +280,31 @@ function PlayerDialog({ dialog, players, slots, close, apply, substitute }) {
                 title="1부터 99까지의 등번호를 입력하세요."
                 required
                 defaultValue={current?.number}
+                onKeyDown={(event) => {
+                  // 숫자가 아닌 문자 입력을 키보드 단계에서 차단한다.
+                  if (event.key.length === 1 && !/^[0-9]$/.test(event.key)) {
+                    event.preventDefault()
+                    setError('1부터 99까지의 등번호를 입력하세요.')
+                  }
+                }}
+                onChange={(event) => {
+                  // 붙여넣기 및 한글 입력도 숫자만 남기도록 처리한다.
+                  const typed = event.target.value
+                  const cleaned = typed.replace(/[^0-9]/g, '').slice(0, 2)
+                  if (typed !== cleaned || (cleaned.startsWith('0'))) {
+                    event.target.value = cleaned.startsWith('0') ? cleaned.replace(/^0+/, '') : cleaned
+                    setError('1부터 99까지의 등번호를 입력하세요.')
+                  } else if (error === '1부터 99까지의 등번호를 입력하세요.') {
+                    setError('')
+                  }
+                }}
+                onPaste={(event) => {
+                  const pasted = event.clipboardData.getData('text')
+                  if (/[^0-9]/.test(pasted)) {
+                    event.preventDefault()
+                    setError('1부터 99까지의 등번호를 입력하세요.')
+                  }
+                }}
               />
               <CFormSelect
                 label="구분"
@@ -807,7 +841,7 @@ function MatchBoard({ teams, title, matchKey, matchId, userId, tabsKey, navigate
     }
   }
   function addTactic() {
-    if (updateTabs([...tabs, { team, id: crypto.randomUUID() }])) setIndex(tabs.length)
+    if (updateTabs([...tabs, { team, id: generateId() }])) setIndex(tabs.length)
   }
   function selectTeam(value) {
     updateTabs(tabs.map((tab, i) => (i === index ? { ...tab, team: value } : tab)))
