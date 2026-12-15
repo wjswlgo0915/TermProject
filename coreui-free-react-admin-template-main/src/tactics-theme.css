@@ -1,0 +1,154 @@
+
+/* 축구 전술 분석 - 공통 다크 테마 */
+
+:root,
+[data-coreui-theme="light"],
+[data-coreui-theme="dark"] {
+  --cui-body-bg: #101825;
+  --cui-body-color: #ffffff;
+  --cui-tertiary-bg: #101825;
+  --cui-secondary-bg: #1c2634;
+  --cui-border-color: #354252;
+
+  --cui-primary: #f47a16;
+  --cui-primary-rgb: 244, 122, 22;
+  --cui-link-color: #f47a16;
+  --cui-link-hover-color: #ff9a45;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+  background-color: #101825;
+  color: #ffffff;
+}
+
+/* 전체 레이아웃 */
+.wrapper,
+.body,
+main,
+.bg-body-tertiary {
+  background-color: #101825 !important;
+}
+
+/* 상단 헤더 */
+.header,
+header.header {
+  background-color: #1c2634 !important;
+  color: #ffffff !important;
+  border-color: #354252 !important;
+}
+
+.header .text-body {
+  color: #ffffff !important;
+}
+
+/* 카드 */
+.card {
+  background-color: #1c2634;
+  color: #ffffff;
+  border-color: #354252;
+}
+
+.card-header {
+  background-color: #202d3c;
+  color: #ffffff;
+  border-color: #354252;
+}
+
+/* 입력창 및 선택창 */
+.form-control,
+.form-select,
+.input-group-text {
+  background-color: #182332;
+  color: #ffffff;
+  border-color: #46556a;
+}
+
+.form-control::placeholder {
+  color: #aeb9c8;
+}
+
+.form-control:focus,
+.form-select:focus {
+  background-color: #182332;
+  color: #ffffff;
+  border-color: #f47a16;
+  box-shadow: 0 0 0 0.2rem rgba(244, 122, 22, 0.15);
+}
+
+/* 버튼 */
+.btn-primary {
+  background-color: #f47a16;
+  border-color: #f47a16;
+  color: #ffffff;
+}
+
+.btn-primary:hover,
+.btn-primary:focus {
+  background-color: #df690a;
+  border-color: #df690a;
+  color: #ffffff;
+}
+
+/* 목록과 표 */
+.list-group-item,
+.table {
+  --cui-table-bg: #1c2634;
+  --cui-table-color: #ffffff;
+  --cui-table-border-color: #354252;
+  background-color: #1c2634;
+  color: #ffffff;
+  border-color: #354252;
+}
+
+/* 드롭다운 메뉴 */
+.dropdown-menu {
+  background-color: #1c2634;
+  border-color: #354252;
+}
+
+.dropdown-item {
+  color: #ffffff;
+}
+
+.dropdown-item:hover {
+  background-color: #354252;
+  color: #ffffff;
+}
+
+/* 푸터 */
+.footer {
+  background-color: #1c2634 !important;
+  color: #aeb9c8 !important;
+  border-color: #354252 !important;
+}
+
+/* 보조 글씨 */
+.text-body-secondary {
+  color: #aeb9c8 !important;
+}
+
+/* 링크 */
+a:not(.btn) {
+  color: #f47a16;
+}
+
+/* 헤더의 불필요한 목록 점 제거 */
+.header-nav,
+.header-nav .nav-item,
+.header-nav .dropdown,
+.header-nav li {
+  list-style: none !important;
+  list-style-type: none !important;
+}
+
+.header-nav {
+  padding-left: 0 !important;
+}
+
+.header-nav .nav-item::marker,
+.header-nav li::marker {
+  content: "" !important;
+}

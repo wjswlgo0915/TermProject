@@ -1,21 +1,14 @@
 
 import React, { useEffect, useState } from 'react'
-import {
-  CButton,
-  CCard,
-  CCardBody,
-  CCol,
-  CRow,
-} from '@coreui/react'
-import { Link } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { onAuthStateChanged } from 'firebase/auth'
 import { auth } from '../../firebase'
 
 const Dashboard = () => {
+  const navigate = useNavigate()
   const [user, setUser] = useState(null)
   const [authLoading, setAuthLoading] = useState(true)
 
-  // Firebase 로그인 상태 확인
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
       setUser(currentUser)
@@ -25,110 +18,183 @@ const Dashboard = () => {
     return () => unsubscribe()
   }, [])
 
-  if (authLoading) {
-    return <p>로그인 상태 확인 중...</p>
+  const cardStyle = {
+    backgroundColor: '#1c2634',
+    border: '1px solid #354252',
+    borderRadius: '10px',
+    padding: '24px',
+    color: '#ffffff',
   }
 
-  // 로그인하지 않은 사용자
-  if (!user) {
-    return (
-      <CCard>
-        <CCardBody className="p-5 text-center">
-          <h1 className="mb-4">⚽ 축구 전술 분석 시스템</h1>
-
-          <p className="text-body-secondary mb-3">
-            나만의 축구 전술을 만들고 포메이션을 분석해 보세요.
-          </p>
-
-          <p className="mb-4">
-            로그인하면 전술을 저장하고 수정하거나 삭제할 수 있습니다.
-          </p>
-
-          <div className="d-flex justify-content-center gap-3">
-            <CButton
-              color="primary"
-              as={Link}
-              to="/authentication/login"
-            >
-              로그인
-            </CButton>
-
-            <CButton
-              color="secondary"
-              variant="outline"
-              as={Link}
-              to="/authentication/register"
-            >
-              회원가입
-            </CButton>
-          </div>
-        </CCardBody>
-      </CCard>
-    )
+  const buttonStyle = {
+    backgroundColor: '#f47a16',
+    color: '#ffffff',
+    border: 'none',
+    borderRadius: '6px',
+    padding: '12px 22px',
+    fontWeight: 'bold',
+    cursor: 'pointer',
   }
 
-  // 로그인한 사용자
   return (
-    <div>
-      <CCard className="mb-4">
-        <CCardBody className="p-4">
-          <h2 className="mb-3">
-            ⚽ 축구 전술 분석 대시보드
-          </h2>
+    <div
+      style={{
+        backgroundColor: '#101825',
+        color: '#ffffff',
+        minHeight: 'calc(100vh - 120px)',
+        padding: '30px',
+        borderRadius: '8px',
+      }}
+    >
+      {/* 대시보드 제목 */}
+      <div style={{ marginBottom: '30px' }}>
+        <h2 style={{ fontWeight: 'bold', marginBottom: '10px' }}>
+          ⚽ 축구 전술 분석
+        </h2>
 
-          <p className="mb-2">
-            환영합니다!
+        <p style={{ color: '#aeb9c8' }}>
+          경기 정보를 관리하고 나만의 축구 전술을 구성해 보세요.
+        </p>
+      </div>
+
+      {/* 로그인 상태 */}
+      {authLoading ? (
+        <p>로그인 상태 확인 중...</p>
+      ) : !user ? (
+        <div style={cardStyle}>
+          <h4>축구 전술 분석에 오신 것을 환영합니다!</h4>
+
+          <p style={{ color: '#aeb9c8', marginBottom: 0 }}>
+            로그인하면 경기 정보를 저장하고 전술을 관리할 수 있습니다.
           </p>
+        </div>
+      ) : (
+        <>
+          {/* 사용자 안내 */}
+          <div style={{ ...cardStyle, marginBottom: '24px' }}>
+            <h4 style={{ marginBottom: '12px' }}>
+              환영합니다!
+            </h4>
 
-          <p className="text-body-secondary mb-0">
-            {user.email} 계정으로 로그인했습니다.
-          </p>
-        </CCardBody>
-      </CCard>
+            <p style={{ color: '#aeb9c8', marginBottom: 0 }}>
+              {user.displayName || user.email}님, 오늘은 어떤 전술을
+              만들어 볼까요?
+            </p>
+          </div>
 
-      <CRow className="g-3">
-        <CCol md={6}>
-          <CCard className="h-100">
-            <CCardBody className="p-4">
-              <h4 className="mb-3">⚽ 축구 전술판</h4>
+          {/* 주요 기능 카드 */}
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns:
+                'repeat(auto-fit, minmax(260px, 1fr))',
+              gap: '20px',
+            }}
+          >
+            {/* 경기 관리 */}
+            <div style={cardStyle}>
+              <div
+                style={{
+                  fontSize: '35px',
+                  marginBottom: '15px',
+                }}
+              >
+                📋
+              </div>
 
-              <p className="text-body-secondary">
-                포메이션과 선수 배치를 확인하고
-                나만의 축구 전술을 구성해 보세요.
+              <h4 style={{ fontWeight: 'bold' }}>
+                경기 정보 관리
+              </h4>
+
+              <p
+                style={{
+                  color: '#aeb9c8',
+                  minHeight: '65px',
+                  lineHeight: '1.7',
+                }}
+              >
+                홈팀과 원정팀, 경기 날짜를 입력하고
+                저장된 경기 목록을 확인하세요.
               </p>
 
-              <CButton
-                color="primary"
-                as={Link}
-                to="/tactic-board"
+              <button
+                type="button"
+                style={buttonStyle}
+                onClick={() => navigate('/tactics')}
               >
-                전술판 열기
-              </CButton>
-            </CCardBody>
-          </CCard>
-        </CCol>
+                경기 관리하기 →
+              </button>
+            </div>
 
-        <CCol md={6}>
-          <CCard className="h-100">
-            <CCardBody className="p-4">
-              <h4 className="mb-3">📋 내 전술 관리</h4>
+            {/* 전술판 */}
+            <div style={cardStyle}>
+              <div
+                style={{
+                  fontSize: '35px',
+                  marginBottom: '15px',
+                }}
+              >
+                ⚽
+              </div>
 
-              <p className="text-body-secondary">
-                Firebase에 저장된 전술을 확인하고
-                추가, 수정, 삭제할 수 있습니다.
+              <h4 style={{ fontWeight: 'bold' }}>
+                축구 전술판
+              </h4>
+
+              <p
+                style={{
+                  color: '#aeb9c8',
+                  minHeight: '65px',
+                  lineHeight: '1.7',
+                }}
+              >
+                포메이션을 선택하고 선수들을 배치하여
+                나만의 축구 전술을 구성하세요.
               </p>
 
-              <CButton
-                color="success"
-                as={Link}
-                to="/tactics"
+              <button
+                type="button"
+                style={buttonStyle}
+                onClick={() => navigate('/tactic-board')}
               >
-                내 전술 관리
-              </CButton>
-            </CCardBody>
-          </CCard>
-        </CCol>
-      </CRow>
+                전술판 열기 →
+              </button>
+            </div>
+          </div>
+
+          {/* 전술 분석 안내 */}
+          <div
+            style={{
+              ...cardStyle,
+              marginTop: '24px',
+            }}
+          >
+            <h4 style={{ marginBottom: '15px' }}>
+              🏟️ 전술 분석 시작하기
+            </h4>
+
+            <p
+              style={{
+                color: '#aeb9c8',
+                lineHeight: '1.8',
+                marginBottom: '20px',
+              }}
+            >
+              경기 정보를 입력한 뒤 전술판에서 포메이션과
+              선수 구성을 설정할 수 있습니다.
+              저장한 경기는 경기 관리 화면에서 확인하세요.
+            </p>
+
+            <button
+              type="button"
+              style={buttonStyle}
+              onClick={() => navigate('/tactics')}
+            >
+              새 경기 만들기 →
+            </button>
+          </div>
+        </>
+      )}
     </div>
   )
 }
