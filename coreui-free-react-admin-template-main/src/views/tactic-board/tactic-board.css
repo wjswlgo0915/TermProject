@@ -86,7 +86,7 @@
 @media (min-width: 1025px) {
   @container (min-width: 760px) {
     .tb-layout {
-      grid-template-columns: minmax(0, 65fr) minmax(280px, 35fr);
+      grid-template-columns: minmax(0, 65fr) minmax(340px, 35fr);
     }
     /* The pitch alone determines the row height, even with a long roster. */
     .tb-panel {
@@ -102,7 +102,8 @@
 .tactic-board-pitch {
   position: relative;
   container-type: inline-size;
-  min-height: max(clamp(410px, 124cqw, 700px), calc(100dvh - 230px));
+  width: 100%;
+  aspect-ratio: 4 / 5;
   border-radius: 0.75rem;
   background: repeating-linear-gradient(#124c3e 0 10%, #185947 10% 20%);
 }
@@ -245,12 +246,13 @@
   line-height: 1;
   display: inline-grid;
   place-items: center;
-  width: 1.55rem;
-  height: 1.55rem;
+  width: 1.25rem;
+  height: 1.25rem;
   border-radius: 50%;
-  background: #344258;
-  font-size: 0.8rem;
-  font-weight: 600;
+  background: #f8fafc;
+  color: #172235;
+  font-size: 0.7rem;
+  font-weight: 700;
 }
 @container (max-width: 320px) {
   .tb-settings .card-body {
