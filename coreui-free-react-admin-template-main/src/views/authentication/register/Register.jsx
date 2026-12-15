@@ -1,4 +1,5 @@
 
+import { useAppDialog } from '../../../components/AppDialog'
 import React, { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
@@ -27,6 +28,7 @@ import { logo } from 'src/assets/brand/logo'
 import { eye } from 'src/assets/icons/eye'
 
 const Register = () => {
+  const showDialog = useAppDialog()
   const navigate = useNavigate()
 
   const [name, setName] = useState('')
@@ -69,7 +71,7 @@ const Register = () => {
         displayName: name.trim(),
       })
 
-      alert('회원가입이 완료되었습니다!')
+      await showDialog({ title: '회원가입 완료', message: '회원가입이 완료되었습니다.' })
       navigate('/')
     } catch (err) {
       console.error(err.code)
