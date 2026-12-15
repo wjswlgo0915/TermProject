@@ -1,4 +1,5 @@
 
+import { useAppDialog } from '../AppDialog'
 import React, { useEffect, useState } from 'react'
 import {
   CDropdown,
@@ -19,6 +20,7 @@ import { useNavigate } from 'react-router-dom'
 import { auth } from '../../firebase'
 
 const AppHeaderDropdown = () => {
+  const showDialog = useAppDialog()
   const [user, setUser] = useState(null)
   const navigate = useNavigate()
 
@@ -38,7 +40,11 @@ const AppHeaderDropdown = () => {
       navigate('/authentication/login')
     } catch (error) {
       console.error(error)
-      alert('로그아웃에 실패했습니다.')
+      await showDialog({
+        title: '로그아웃 실패',
+        message: '로그아웃에 실패했습니다.',
+        kind: 'error',
+      })
     }
   }
 

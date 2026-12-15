@@ -1,27 +1,59 @@
-
+import { useAppDialog } from '../../components/AppDialog'
 import React, { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { CButton, CCard, CCardBody, CFormInput, CFormSelect } from '@coreui/react'
+import CIcon from '@coreui/icons-react'
 import {
-  CButton,
-  CCard,
-  CCardBody,
-  CCardHeader,
-  CCol,
-  CFormInput,
-  CFormLabel,
-  CRow,
-} from '@coreui/react'
+  cilArrowRight,
+  cilPlus,
+  cilHome,
+  cilAirplaneMode,
+  cilNotes,
+  cilLayers,
+  cilSearch,
+  cilPencil,
+  cilTrash,
+} from '@coreui/icons'
+import './tactics-list.css'
+
 import { onAuthStateChanged } from 'firebase/auth'
 
 import { auth } from '../../firebase'
 import { tacticFacade } from '../../patterns/tacticFacade'
 import { sortTactics } from '../../patterns/tacticSortStrategies'
 
+// MatchBoard keeps one tab per tactic, shared by the two teams.
+function tacticCount(match) {
+  try {
+    const tabs = JSON.parse(localStorage.getItem('tacticnote:tabs:v1:' + JSON.stringify(match.id)))
+    if (Array.isArray(tabs) && tabs.length) return tabs.length
+  } catch {
+    // Local storage may be unavailable.
+  }
+  return match.boardData?.tabs?.length || 1
+}
+
+function MatchField({ label, icon, ...props }) {
+  return (
+    <label className="match-field">
+      <span>
+        {label} <span className="text-danger">*</span>
+      </span>
+      <span className="match-input">
+        {icon && <CIcon icon={icon} />}
+        <CFormInput {...props} required />
+      </span>
+    </label>
+  )
+}
+
 const TacticsList = () => {
+  const showDialog = useAppDialog()
   const navigate = useNavigate()
 
   const [homeTeam, setHomeTeam] = useState('')
   const [awayTeam, setAwayTeam] = useState('')
+  const [matchTitle, setMatchTitle] = useState('')
   const [matchDate, setMatchDate] = useState('')
   const [search, setSearch] = useState('')
   const [sortOrder, setSortOrder] = useState('newest')
@@ -66,20 +98,21 @@ const TacticsList = () => {
     }
   }, [])
 
-  // 홈팀과 원정팀으로 경기 제목 자동 생성
-  const getMatchTitle = (home, away) => {
-    return `${home.trim()} vs ${away.trim()}`
+  function openMatch({ id, name, homeTeam, awayTeam, matchDate }) {
+    navigate('/tactic-board', {
+      state: { match: { id, title: name, homeTeam, awayTeam, matchDate } },
+    })
   }
 
   // 경기 생성 및 전술판 이동
   const handleAdd = async () => {
     if (!user) {
-      alert('로그인이 필요합니다.')
+      await showDialog({ title: '로그인 필요', message: '로그인이 필요합니다.', kind: 'error' })
       return
     }
 
-    if (!homeTeam.trim() || !awayTeam.trim() || !matchDate) {
-      setError('홈팀, 원정팀, 경기 날짜를 모두 입력해 주세요.')
+    if (!homeTeam.trim() || !awayTeam.trim() || !matchTitle.trim() || !matchDate) {
+      setError('홈팀, 원정팀, 경기 제목, 경기 날짜를 모두 입력해 주세요.')
       return
     }
 
@@ -87,7 +120,7 @@ const TacticsList = () => {
     setError('')
 
     try {
-      const title = getMatchTitle(homeTeam, awayTeam)
+      const title = matchTitle.trim()
 
       // Facade를 통해 Firebase에 경기 저장
       const savedMatch = await tacticFacade.add(title, user.uid, {
@@ -100,20 +133,14 @@ const TacticsList = () => {
       setAwayTeam('')
       setMatchDate('')
 
-      // 저장된 경기 ID를 전술판으로 전달
-      
-navigate('/tactic-board', {
-  state: {
-    match: {
-      id: savedMatch.id,
-      title,
-      homeTeam: homeTeam.trim(),
-      awayTeam: awayTeam.trim(),
-      matchDate,
-    },
-  },
-})
-
+      setMatchTitle('')
+      openMatch({
+        id: savedMatch.id,
+        name: title,
+        homeTeam: homeTeam.trim(),
+        awayTeam: awayTeam.trim(),
+        matchDate,
+      })
     } catch (err) {
       console.error(err)
       setError(err.message || '경기 저장에 실패했습니다.')
@@ -122,35 +149,14 @@ navigate('/tactic-board', {
     }
   }
 
-  // 저장된 경기 편집
-  const handleEdit = async (tactic) => {
-    const newName = window.prompt('경기 제목을 수정하세요.', tactic.name)
-
-    if (newName === null) return
-
-    const trimmedName = newName.trim()
-
-    if (!trimmedName || trimmedName.length > 30) {
-      alert('경기 제목을 1~30자로 입력해 주세요.')
-      return
-    }
-
-    setBusyId(tactic.id)
-    setError('')
-
-    try {
-      await tacticFacade.rename(tactic.id, trimmedName)
-    } catch (err) {
-      console.error(err)
-      setError('경기 수정에 실패했습니다.')
-    } finally {
-      setBusyId(null)
-    }
-  }
-
   // 저장된 경기 삭제
   const handleDelete = async (tacticId) => {
-    if (!window.confirm('이 경기를 삭제하시겠습니까?')) return
+    const confirmed = await showDialog({
+      kind: 'delete',
+      title: '경기 삭제',
+      message: '이 경기를 삭제할까요?',
+    })
+    if (!confirmed) return
 
     setBusyId(tacticId)
     setError('')
@@ -165,221 +171,149 @@ navigate('/tactic-board', {
     }
   }
 
-  // 검색 + Strategy 패턴 정렬
-  const filteredTactics = tactics.filter((tactic) => {
-    const keyword = search.toLowerCase()
-
-    return (
-      (tactic.name || '').toLowerCase().includes(keyword) ||
-      (tactic.homeTeam || '').toLowerCase().includes(keyword) ||
-      (tactic.awayTeam || '').toLowerCase().includes(keyword)
-    )
-  })
-
+  const keyword = search.trim().toLowerCase()
+  const filteredTactics = tactics.filter((match) =>
+    [match.name, match.homeTeam, match.awayTeam].some((value) =>
+      (value || '').trim().toLowerCase().startsWith(keyword),
+    ),
+  )
   const sortedTactics = sortTactics(filteredTactics, sortOrder)
 
   return (
-    <div>
-      <CButton
-        color="link"
-        className="ps-0 mb-3 text-decoration-none"
-        onClick={() => navigate('/dashboard')}
-      >
-        ← 이전 화면으로 돌아가기
-      </CButton>
-
-      <CCard className="mb-4">
-        <CCardHeader>
-          <strong>새 경기 정보 입력</strong>
-        </CCardHeader>
-
-        <CCardBody>
-          {authLoading ? (
-            <p>로그인 상태 확인 중...</p>
-          ) : !user ? (
-            <p>경기를 저장하려면 먼저 로그인해 주세요.</p>
-          ) : (
-            <>
-              <p className="text-body-secondary small">
-                * 표시된 항목은 필수 입력입니다.
-              </p>
-
-              <CRow className="g-3">
-                <CCol md={6}>
-                  <CFormLabel htmlFor="homeTeam">
-                    홈팀 <span className="text-danger">*</span>
-                  </CFormLabel>
-                  <CFormInput
-                    id="homeTeam"
-                    placeholder="홈팀 이름"
-                    value={homeTeam}
-                    onChange={(e) => setHomeTeam(e.target.value)}
-                  />
-                </CCol>
-
-                <CCol md={6}>
-                  <CFormLabel htmlFor="awayTeam">
-                    원정팀 <span className="text-danger">*</span>
-                  </CFormLabel>
-                  <CFormInput
-                    id="awayTeam"
-                    placeholder="원정팀 이름"
-                    value={awayTeam}
-                    onChange={(e) => setAwayTeam(e.target.value)}
-                  />
-                </CCol>
-
-                <CCol md={6}>
-                  <CFormLabel htmlFor="matchDate">
-                    경기 날짜 <span className="text-danger">*</span>
-                  </CFormLabel>
-                  <CFormInput
-                    id="matchDate"
-                    type="date"
-                    value={matchDate}
-                    onChange={(e) => setMatchDate(e.target.value)}
-                  />
-                </CCol>
-
-                <CCol
-                  md={6}
-                  className="d-flex align-items-end justify-content-md-end"
-                >
-                  <CButton
-                    color="primary"
-                    onClick={handleAdd}
-                    disabled={loading}
-                  >
-                    {loading ? '저장 중...' : '전술 만들기 →'}
-                  </CButton>
-                </CCol>
-              </CRow>
-
-              {error && (
-                <p className="text-danger mt-3 mb-0">{error}</p>
-              )}
-            </>
-          )}
-        </CCardBody>
-      </CCard>
-
-      <CCard>
-        <CCardHeader>
-          <strong>저장된 경기</strong>
-        </CCardHeader>
-
-        <CCardBody>
-          <CRow className="g-3 mb-3">
-            <CCol md={8}>
-              <CFormInput
-                placeholder="경기 제목 또는 팀 이름 검색"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
-            </CCol>
-
-            <CCol md={4}>
-              <select
-                className="form-select"
-                value={sortOrder}
-                onChange={(e) => setSortOrder(e.target.value)}
-                aria-label="경기 정렬"
+    <div className="match-page" data-coreui-theme="dark">
+      <div className="match-content">
+        <CCard className="match-create">
+          <CCardBody>
+            <h2>
+              <CIcon icon={cilPlus} />새 경기 정보 입력
+            </h2>
+            {authLoading ? (
+              <p role="status">로그인 상태 확인 중...</p>
+            ) : !user ? (
+              <p>경기를 저장하려면 먼저 로그인해 주세요.</p>
+            ) : (
+              <form
+                onSubmit={(event) => {
+                  event.preventDefault()
+                  if (!loading) handleAdd()
+                }}
               >
-                <option value="newest">최신 등록순</option>
-                <option value="oldest">오래된순</option>
-                <option value="name">이름순</option>
-              </select>
-            </CCol>
-          </CRow>
-
+                <MatchField
+                  label="홈팀"
+                  icon={cilHome}
+                  placeholder="홈팀 이름"
+                  value={homeTeam}
+                  onChange={(e) => setHomeTeam(e.target.value)}
+                />
+                <MatchField
+                  label="원정팀"
+                  icon={cilAirplaneMode}
+                  placeholder="원정팀 이름"
+                  value={awayTeam}
+                  onChange={(e) => setAwayTeam(e.target.value)}
+                />
+                <MatchField
+                  label="경기 제목"
+                  icon={cilNotes}
+                  placeholder="경기 제목 입력"
+                  maxLength={30}
+                  value={matchTitle}
+                  onChange={(e) => setMatchTitle(e.target.value)}
+                />
+                <MatchField
+                  label="경기 날짜"
+                  type="date"
+                  value={matchDate}
+                  onChange={(e) => setMatchDate(e.target.value)}
+                />
+                <CButton type="submit" className="match-submit" disabled={loading}>
+                  {loading ? '저장 중...' : '전술 만들기'} <CIcon icon={cilArrowRight} />
+                </CButton>
+              </form>
+            )}
+          </CCardBody>
+        </CCard>
+        {error && (
+          <p role="alert" className="text-danger mt-3">
+            {error}
+          </p>
+        )}
+        <section className="match-saved" aria-labelledby="saved-title">
+          <div className="match-toolbar">
+            <h2 id="saved-title">
+              <CIcon icon={cilLayers} />
+              저장된 경기
+            </h2>
+            <CFormSelect
+              aria-label="경기 정렬"
+              value={sortOrder}
+              onChange={(e) => setSortOrder(e.target.value)}
+            >
+              <option value="newest">최신 등록순</option>
+              <option value="oldest">오래된순</option>
+              <option value="name">이름순</option>
+            </CFormSelect>
+          </div>
+          <div className="match-input">
+            <CIcon icon={cilSearch} />
+            <CFormInput
+              type="search"
+              aria-label="경기 제목 또는 팀 이름 검색"
+              placeholder="경기 제목, 팀 이름으로 검색하세요."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </div>
           {sortedTactics.length === 0 ? (
-            <p className="text-body-secondary">
-              {search
-                ? '검색 결과가 없습니다.'
-                : '아직 저장된 경기가 없습니다.'}
+            <p className="match-empty" role="status">
+              {keyword ? '검색 결과가 없습니다.' : '아직 저장된 경기가 없습니다.'}
             </p>
           ) : (
-            <div className="table-responsive">
-              <table className="table table-hover align-middle">
-                <thead>
-                  <tr>
-                    <th>경기 제목</th>
-                    <th>경기 날짜</th>
-                    <th>관리</th>
+            <table aria-label="저장된 경기">
+              <thead>
+                <tr>
+                  <th>경기 제목</th>
+                  <th>경기 날짜</th>
+                  <th>전술 수</th>
+                  <th>관리</th>
+                </tr>
+              </thead>
+              <tbody>
+                {sortedTactics.map((match) => (
+                  <tr key={match.id}>
+                    <td className="fw-semibold">{match.name}</td>
+                    <td>{match.matchDate?.replaceAll('-', '.') || '-'}</td>
+                    <td>
+                      <span className="match-count">{tacticCount(match)}개</span>
+                    </td>
+                    <td>
+                      <div className="match-actions">
+                        <button
+                          type="button"
+                          disabled={busyId !== null}
+                          onClick={() => openMatch(match)}
+                          aria-label={match.name + ' 편집'}
+                        >
+                          <CIcon icon={cilPencil} />
+                          편집
+                        </button>
+                        <button
+                          type="button"
+                          disabled={busyId !== null}
+                          onClick={() => handleDelete(match.id)}
+                          aria-label={match.name + ' 삭제'}
+                        >
+                          <CIcon icon={cilTrash} />
+                        </button>
+                      </div>
+                    </td>
                   </tr>
-                </thead>
-
-                <tbody>
-                  {sortedTactics.map((tactic) => (
-                    <tr key={tactic.id}>
-                      <td>
-                        <div className="fw-semibold">
-                          {tactic.name}
-                        </div>
-                        {tactic.homeTeam && tactic.awayTeam && (
-                          <small className="text-body-secondary">
-                            {tactic.homeTeam} vs {tactic.awayTeam}
-                          </small>
-                        )}
-                      </td>
-
-                      <td>{tactic.matchDate || '-'}</td>
-
-                      <td>
-                        <div className="d-flex gap-2">
-                          <CButton
-                            color="primary"
-                            variant="outline"
-                            size="sm"
-                            disabled={busyId !== null}
-                            
-onClick={() =>
-  navigate('/tactic-board', {
-    state: {
-      match: {
-        id: tactic.id,
-        title: tactic.name,
-        homeTeam: tactic.homeTeam || '',
-        awayTeam: tactic.awayTeam || '',
-        matchDate: tactic.matchDate || '',
-      },
-    },
-  })
-}
-
-                          >
-                            전술판
-                          </CButton>
-
-                          <CButton
-                            color="secondary"
-                            variant="outline"
-                            size="sm"
-                            disabled={busyId !== null}
-                            onClick={() => handleEdit(tactic)}
-                          >
-                            편집
-                          </CButton>
-
-                          <CButton
-                            color="danger"
-                            variant="outline"
-                            size="sm"
-                            disabled={busyId !== null}
-                            onClick={() => handleDelete(tactic.id)}
-                          >
-                            삭제
-                          </CButton>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                ))}
+              </tbody>
+            </table>
           )}
-        </CCardBody>
-      </CCard>
+        </section>
+      </div>
     </div>
   )
 }

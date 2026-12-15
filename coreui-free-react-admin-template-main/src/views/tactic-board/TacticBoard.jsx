@@ -1,3 +1,4 @@
+import TacticBackButton from '../../components/TacticBackButton'
 ﻿import React from 'react'
 import CIcon from '@coreui/icons-react'
 import { cilActionUndo, cilReload, cilSwapHorizontal, cilTrash } from '@coreui/icons'
@@ -757,7 +758,6 @@ return (
     key={tabsKey}
     teams={teams}
     title={title}
-    date={date}
     matchKey={matchKey}
     matchId={matchId}
     userId={userId}
@@ -773,7 +773,7 @@ function boardKey(matchKey, team, id) {
 }
 
 
-function MatchBoard({ teams, title, date, matchKey, matchId, userId, tabsKey, navigate }) {
+function MatchBoard({ teams, title, matchKey, matchId, userId, tabsKey, navigate }) {
 
   const [tabs, setTabs] = React.useState(() => {
     try {
@@ -830,18 +830,11 @@ function MatchBoard({ teams, title, date, matchKey, matchId, userId, tabsKey, na
   return (
     <section className="tb-page" data-coreui-theme="dark" aria-label="축구 전술판">
       <header className="tb-header d-flex flex-wrap justify-content-between align-items-center gap-2">
-        <CButton
-          color="link"
-          className="tb-back"
-          aria-label="뒤로가기"
+        <TacticBackButton
           onClick={() =>
             window.history.state?.idx > 0 ? navigate(-1) : navigate('/', { replace: true })
           }
-        >
-          <svg width="36" height="28" viewBox="0 0 36 28" aria-hidden="true">
-            <path d="M33 14H4M13 5L4 14L13 23" fill="none" stroke="currentColor" strokeWidth="3" />
-          </svg>
-        </CButton>
+        />
       </header>
       
 <Editor
@@ -854,10 +847,9 @@ function MatchBoard({ teams, title, date, matchKey, matchId, userId, tabsKey, na
   userId={userId}
 >
 
-        {title && <h1 className="h3 fw-bold mb-2">{title}</h1>}
-        {date && <time dateTime={date}>{String(date).replaceAll('-', '.')}</time>}
+        {title && <h1 className="h2 fw-bold mb-2">{title}</h1>}
         <div
-          className={`d-flex flex-wrap gap-2 mb-3${title || date ? ' mt-3' : ''}`}
+          className={`d-flex flex-wrap gap-2 mb-3${title ? ' mt-3' : ''}`}
           role="group"
           aria-label="전술 선택"
         >
