@@ -273,6 +273,7 @@ function PlayerDialog({ dialog, players, slots, close, apply, substitute }) {
               <CFormInput
                 label="등번호"
                 name="number"
+                autoComplete="off"
                 type="text"
                 inputMode="numeric"
                 pattern="[1-9][0-9]?"
@@ -306,6 +307,11 @@ function PlayerDialog({ dialog, players, slots, close, apply, substitute }) {
                   }
                 }}
               />
+              {error && (
+                <div role="alert" className="text-warning" style={{ marginTop: '-0.5rem' }}>
+                  {error}
+                </div>
+              )}
               <CFormSelect
                 label="구분"
                 name="role"
@@ -316,11 +322,6 @@ function PlayerDialog({ dialog, players, slots, close, apply, substitute }) {
                 </option>
                 <option value="bench">후보</option>
               </CFormSelect>
-              {error && (
-                <div role="alert" className="text-warning">
-                  {error}
-                </div>
-              )}
             </>
           )}
           {swap && (
