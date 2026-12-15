@@ -15,10 +15,52 @@ import {
   CModalTitle,
   CModalFooter,
 } from '@coreui/react'
-import { formation433 } from './formation433'
+import { parseFormation, buildFormation, placeStarters } from './formation433'
 import './tactic-board.css'
 
-const Pitch = ({ formation, players, edit, context }) => (
+function SubstitutionMarker({ slot, edit, context }) {
+  // Viewing the previous player never changes the active lineup.
+  const { chain } = slot
+  const [active, setActive] = React.useState(chain.length - 1)
+  const selected = chain[active]
+  return (
+    <div className="tb-spot tb-substitution">
+      {chain.map((person, index) => (
+        <button
+          key={index + '-' + person.id}
+          type="button"
+          className="tb-marker"
+          style={{ '--step': index, zIndex: chain.length - Math.abs(index - active) }}
+          aria-pressed={active === index}
+          aria-label={(index === chain.length - 1 ? '현재 출전 ' : '교체 전 ') + describe(person)}
+          draggable={false}
+          onPointerDown={(event) => event.stopPropagation()}
+          onClick={(event) => {
+            event.stopPropagation()
+            setActive(index)
+          }}
+          onContextMenu={(event) => context(event, person)}
+        >
+          {active === index && person.number}
+        </button>
+      ))}
+      <button
+        type="button"
+        className="tb-spot tb-substitution-label"
+        style={{ '--step': active, '--last-step': chain.length - 1 }}
+        title={describe(selected)}
+        aria-label={slot.position + ' 위치 설정'}
+        onClick={() => edit(slot)}
+        onContextMenu={(event) => context(event, selected)}
+      >
+        <span className="tb-position">{slot.position}</span>
+        <span className="tb-pitch-name">{selected.name}</span>
+      </button>
+    </div>
+  )
+}
+
+const Pitch = ({ formation, slots, edit, context }) => (
   <div className="tactic-board-pitch">
     <div className="tactic-board-markings" aria-hidden="true">
       <span className="tactic-board-halfway" />
@@ -26,28 +68,43 @@ const Pitch = ({ formation, players, edit, context }) => (
       <span className="tactic-board-area tactic-board-area-top" />
       <span className="tactic-board-area tactic-board-area-bottom" />
     </div>
-    {formation && (
-      <ul className="tactic-board-players" aria-label="4-3-3 선수 배치">
-        {formation433.map(({ id, position, x, y }) => {
-          const p = players.find((item) => item.slot === id)
+    {slots.length > 0 && (
+      <ul className="tactic-board-players" aria-label={formation + ' 선수 배치'}>
+        {slots.map((slot) => {
+          const { id, position, x, y, player } = slot
+          const count = slots.filter((item) => item.y === y).length
+          const label = player
+            ? position + ' · ' + player.name + ' ' + player.number + '번'
+            : position
           return (
-            <li key={id} className="tactic-board-player" style={{ left: x + '%', top: y + '%' }}>
-              {p ? (
+            <li
+              key={id}
+              className="tactic-board-player"
+              style={{ left: x + '%', top: y + '%', width: Math.min(88 / count, 36) + '%' }}
+            >
+              {slot.chain ? (
+                <SubstitutionMarker
+                  key={JSON.stringify(slot.chain.map((person) => person.id))}
+                  slot={slot}
+                  edit={edit}
+                  context={context}
+                />
+              ) : (
                 <button
                   type="button"
-                  className={id === 'gk' ? 'tb-marker tb-keeper' : 'tb-marker'}
-                  aria-label={describe(p)}
-                  title={describe(p)}
-                  onClick={() => edit(p)}
-                  onContextMenu={(e) => context(e, p)}
+                  className="tb-spot"
+                  title={label}
+                  aria-label={label + ' 위치 설정'}
+                  onClick={() => edit(slot)}
+                  onContextMenu={player ? (e) => context(e, player) : undefined}
                 >
-                  {p.number}
+                  <span className={id === 'gk' ? 'tb-marker tb-keeper' : 'tb-marker'}>
+                    {player?.number}
+                  </span>
+                  <span className="tb-position">{position}</span>
+                  <span className="tb-pitch-name">{player?.name}</span>
                 </button>
-              ) : (
-                <span className={id === 'gk' ? 'tb-marker tb-keeper' : 'tb-marker'} />
               )}
-
-              <span className="tb-position">{position}</span>
             </li>
           )
         })}
@@ -63,27 +120,6 @@ const positionGroups = {
   공격수: ['LW', 'RW', 'ST', 'CF', 'SS'],
 }
 
-// Preferred slots on the fixed 4-3-3 pitch.
-const preferredSlots = {
-  LCB: 'lcb',
-  RCB: 'rcb',
-  LWB: 'lb',
-  RWB: 'rb',
-  SW: 'lcb',
-  LM: 'lcm',
-  LCM: 'lcm',
-  RCM: 'rcm',
-  RM: 'rcm',
-  CDM: 'cdm',
-  CAM: 'cdm',
-  LDM: 'lcm',
-  RDM: 'rcm',
-  LAM: 'lcm',
-  RAM: 'rcm',
-  CF: 'st',
-  SS: 'st',
-}
-
 const empty = { coach: '', formation: '', players: [] }
 const describe = (p) => p.position + ' · ' + p.name + ' ' + p.number + '번'
 
@@ -97,32 +133,73 @@ function loadBoard(key) {
   return empty
 }
 
-function swapPlayers(players, out, incoming) {
-  const slot = players.find((p) => p.id === out).slot
-  return players.map((p) => {
-    if (p.id === out) return { ...p, slot: '' }
-    if (p.id === incoming) return { ...p, slot }
-    return p
-  })
+function PositionDialog({ slot, close, apply }) {
+  const keeper = slot.id === 'gk'
+  const [position, setPosition] = React.useState(slot.position)
+  return (
+    <CModal
+      visible
+      alignment="center"
+      className="tb-dialog"
+      data-coreui-theme="dark"
+      aria-labelledby="tb-position-title"
+      onClose={close}
+    >
+      <CModalHeader>
+        <CModalTitle id="tb-position-title">{keeper ? '골키퍼' : '포지션 변경'}</CModalTitle>
+      </CModalHeader>
+      <CModalBody className="d-grid gap-3">
+        {keeper ? (
+          <span>골키퍼는 하단 중앙에 고정됩니다.</span>
+        ) : (
+          <CFormSelect
+            label="포지션"
+            value={position}
+            options={Object.values(positionGroups)
+              .flat()
+              .filter((code) => code !== 'GK')}
+            onChange={(event) => setPosition(event.target.value)}
+          />
+        )}
+      </CModalBody>
+      <CModalFooter>
+        <CButton color="secondary" onClick={close}>
+          {keeper ? '닫기' : '취소'}
+        </CButton>
+        {!keeper && (
+          <CButton
+            color="warning"
+            disabled={position === slot.position}
+            onClick={() => apply(position)}
+          >
+            적용
+          </CButton>
+        )}
+      </CModalFooter>
+    </CModal>
+  )
 }
 
-function PlayerDialog({ dialog, players, close, apply }) {
+function PlayerDialog({ dialog, players, slots, close, apply, substitute }) {
   const [error, setError] = React.useState('')
   const current = dialog.player
   const starters = players.filter((p) => p.slot)
-  const bench = players.filter((p) => !p.slot)
-  const available = formation433.filter(
-    (s) => !starters.some((p) => p.slot === s.id && p.id !== current?.id),
-  )
+  const onPitch = players
+    .map((person) => slots.find((slot) => slot.player?.id === person.id))
+    .filter(Boolean)
+  const bench = players.filter((p) => !p.slot && !onPitch.some((s) => s.player.id === p.id))
+  const canStart = starters.length < (slots.length || 11) || Boolean(current?.slot)
   const [position, setPosition] = React.useState(
-    current?.position ?? available[0]?.position ?? 'GK',
+    current?.position ?? slots.find((slot) => !slot.player)?.position ?? 'GK',
   )
   const swap = dialog.mode === 'swap'
   const submit = (event) => {
     event.preventDefault()
     const data = new FormData(event.currentTarget)
     if (swap) {
-      apply(swapPlayers(players, data.get('out'), data.get('in')))
+      const outgoing = onPitch.find((s) => s.id === data.get('out'))
+      const incoming = bench.find((p) => p.id === data.get('in'))
+      if (outgoing && incoming) substitute(outgoing.starter.id, incoming.id)
       return
     }
     const name = data.get('name').trim()
@@ -130,14 +207,14 @@ function PlayerDialog({ dialog, players, close, apply }) {
     if (!name) return setError('선수 이름을 입력하세요.')
     if (players.some((p) => p.id !== current?.id && p.number === number))
       return setError('이미 사용 중인 등번호입니다.')
-    const slot =
-      data.get('role') === 'starter'
-        ? current?.slot && current.position === position
-          ? current.slot
-          : (available.find((s) => s.id === preferredSlots[position])?.id ??
-            available.find((s) => s.position === position)?.id ??
-            (current?.slot || available[0]?.id))
-        : ''
+    const starter = data.get('role') === 'starter'
+    if (
+      starter &&
+      position === 'GK' &&
+      starters.some((p) => p.position === 'GK' && p.id !== current?.id)
+    )
+      return setError('선발 골키퍼는 1명만 등록할 수 있습니다.')
+    const slot = starter ? current?.slot || 'starter' : ''
     const player = { id: current?.id ?? crypto.randomUUID(), name, number, position, slot }
     apply(current ? players.map((p) => (p.id === current.id ? player : p)) : [...players, player])
   }
@@ -193,9 +270,9 @@ function PlayerDialog({ dialog, players, close, apply }) {
               <CFormSelect
                 label="구분"
                 name="role"
-                defaultValue={(current ? current.slot : available.length) ? 'starter' : 'bench'}
+                defaultValue={(current ? current.slot : canStart) ? 'starter' : 'bench'}
               >
-                <option value="starter" disabled={!available.length}>
+                <option value="starter" disabled={!canStart}>
                   선발
                 </option>
                 <option value="bench">후보</option>
@@ -211,19 +288,19 @@ function PlayerDialog({ dialog, players, close, apply }) {
             <>
               <CFormSelect
                 required
-                disabled={!starters.length}
+                disabled={!onPitch.length}
                 label="교체되는 선수 (OUT)"
                 name="out"
               >
-                {!starters.length && <option value="">선발 선수를 먼저 추가하세요</option>}
-                {starters.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {describe(p)}
+                {!onPitch.length && <option value="">전술판에 배치된 선수가 없습니다</option>}
+                {onPitch.map((slot) => (
+                  <option key={slot.id} value={slot.id}>
+                    {describe({ ...slot.player, position: slot.position })}
                   </option>
                 ))}
               </CFormSelect>
               <CFormSelect required disabled={!bench.length} label="교체 투입 선수 (IN)" name="in">
-                {!bench.length && <option value="">후보 선수를 먼저 추가하세요</option>}
+                {!bench.length && <option value="">투입 가능한 후보가 없습니다</option>}
                 {bench.map((p) => (
                   <option key={p.id} value={p.id}>
                     {describe(p)}
@@ -243,7 +320,7 @@ function PlayerDialog({ dialog, players, close, apply }) {
             type="submit"
             className={swap ? 'w-100 rounded-pill' : ''}
             color="warning"
-            disabled={swap && (!starters.length || !bench.length)}
+            disabled={swap && (!onPitch.length || !bench.length)}
           >
             {swap ? (
               <>
@@ -300,6 +377,21 @@ function Editor({ teams, team, setTeam, storageKey, children }) {
   const [past, setPast] = React.useState([])
   const [dialog, setDialog] = React.useState(null)
   const { players, coach, formation } = board
+  const [draft, setDraft] = React.useState(null)
+  const input = draft ?? formation
+  const { rows, error: formationError } = parseFormation(input)
+  const overrides = board.positions?.[input] ?? {}
+  const substitutions = board.substitutions ?? {}
+  const slots = placeStarters(buildFormation(rows), players, overrides, substitutions).map(
+    (slot) => {
+      if (slot.player === slot.starter) return slot
+      const previous = board.previousPlayers?.[slot.starter.id]
+      // Older boards stored just the most recent outgoing player.
+      const ids = Array.isArray(previous) ? previous : [previous]
+      const past = ids.map((id) => players.find((p) => p.id === id && !p.slot)).filter(Boolean)
+      return { ...slot, chain: [slot.starter, ...past, slot.player] }
+    },
+  )
   const roster = [...players.filter((p) => p.slot), ...players.filter((p) => !p.slot)]
   const fieldId = React.useId()
   const composing = React.useRef(false)
@@ -336,12 +428,41 @@ function Editor({ teams, team, setTeam, storageKey, children }) {
       persist(next)
     } else change(next, { ...board, coach: previous })
   }
+  function updateFormation(raw) {
+    const value = raw.replace(/[^0-9-]/g, '')
+    if (value && !parseFormation(value).rows.length) {
+      setDraft(value)
+      return
+    }
+    setDraft(null)
+    if (value !== formation) change({ ...board, formation: value })
+  }
   function undo() {
+    if (draft !== null) {
+      setDraft(null)
+      return
+    }
     persist(past.at(-1))
     setPast(past.slice(0, -1))
   }
   function apply(next) {
-    change({ ...board, players: next })
+    const valid = Object.entries(substitutions).filter(
+      ([out, incoming]) =>
+        next.some((p) => p.id === out && p.slot) && next.some((p) => p.id === incoming && !p.slot),
+    )
+    change({ ...board, players: next, substitutions: Object.fromEntries(valid) })
+    setDialog(null)
+  }
+  function substitute(out, incoming) {
+    const next = Object.fromEntries(
+      Object.entries(substitutions).filter(([, id]) => id !== incoming),
+    )
+    const current = slots.find((slot) => slot.starter?.id === out)
+    const previousPlayers = {
+      ...board.previousPlayers,
+      [out]: current.chain?.slice(1).map((person) => person.id) ?? [],
+    }
+    change({ ...board, previousPlayers, substitutions: { ...next, [out]: incoming } })
     setDialog(null)
   }
   const edit = (player) => setDialog({ mode: 'edit', player })
@@ -353,7 +474,12 @@ function Editor({ teams, team, setTeam, storageKey, children }) {
     <div className="tb-layout">
       <div className="tb-match">{children}</div>
       <div className="tb-main">
-        <Pitch formation={formation} players={players} edit={edit} context={context} />
+        <Pitch
+          formation={input}
+          slots={slots}
+          edit={(slot) => setDialog({ mode: 'position', slot })}
+          context={context}
+        />
       </div>
       <div className="tb-panel">
         <CCard className="tb-settings">
@@ -366,7 +492,11 @@ function Editor({ teams, team, setTeam, storageKey, children }) {
             <div className="tb-actions">
               <h2 className="h5 fw-bold me-auto mb-0">전술 설정</h2>
               <span title="되돌리기">
-                <CButton aria-label="되돌리기" disabled={!past.length} onClick={undo}>
+                <CButton
+                  aria-label="되돌리기"
+                  disabled={!past.length && draft === null}
+                  onClick={undo}
+                >
                   <CIcon icon={cilActionUndo} /> 되돌리기
                 </CButton>
               </span>
@@ -411,26 +541,28 @@ function Editor({ teams, team, setTeam, storageKey, children }) {
                   updateCoach(event.currentTarget.value)
                 }}
                 onChange={(event) => {
-                  if (composing.current) setBoard({ ...board, coach: event.target.value.trimStart() })
+                  if (composing.current)
+                    setBoard({ ...board, coach: event.target.value.trimStart() })
                   else updateCoach(event.target.value)
                 }}
               />
               <label htmlFor={fieldId + '-tb-formation'}>포메이션</label>
-              <CFormSelect
+              <CFormInput
                 id={fieldId + '-tb-formation'}
-                options={[
-                  { label: '포메이션 선택', value: '' },
-                  '4-3-3',
-                  '4-2-3-1',
-                  '4-4-2',
-                  '3-5-2',
-                ]}
-                value={formation}
-                onChange={(e) => change({ ...board, formation: e.target.value })}
+                type="text"
+                placeholder="4-3-2-1"
+                autoComplete="off"
+                value={input}
+                invalid={Boolean(formationError)}
+                aria-invalid={Boolean(formationError)}
+                aria-describedby={formationError ? fieldId + '-formation-error' : undefined}
+                onChange={(e) => updateFormation(e.target.value)}
               />
             </div>
-            {formation && formation !== '4-3-3' && (
-              <small>전술판 배치는 4-3-3으로 고정됩니다.</small>
+            {formationError && (
+              <div className="tb-formation-error" id={fieldId + '-formation-error'} role="alert">
+                {formationError}
+              </div>
             )}
             <div className="d-flex align-items-center justify-content-between mt-4 mb-3 pt-3 border-top flex-wrap gap-2">
               <h2 className="h5 fw-bold m-0">선수 명단</h2>
@@ -476,7 +608,22 @@ function Editor({ teams, team, setTeam, storageKey, children }) {
           </CCardBody>
         </CCard>
       </div>
-      {dialog?.mode === 'reset' || dialog?.mode === 'delete' ? (
+      {dialog?.mode === 'position' ? (
+        <PositionDialog
+          slot={dialog.slot}
+          close={() => setDialog(null)}
+          apply={(position) => {
+            change({
+              ...board,
+              positions: {
+                ...board.positions,
+                [input]: { ...overrides, [dialog.slot.id]: position },
+              },
+            })
+            setDialog(null)
+          }}
+        />
+      ) : dialog?.mode === 'reset' || dialog?.mode === 'delete' ? (
         <ConfirmDialog
           player={dialog.player}
 
@@ -484,6 +631,7 @@ function Editor({ teams, team, setTeam, storageKey, children }) {
           confirm={() => {
             if (dialog.mode === 'delete') apply(players.filter((p) => p.id !== dialog.player.id))
             else {
+              setDraft(null)
               change(empty)
               setDialog(null)
             }
@@ -492,10 +640,12 @@ function Editor({ teams, team, setTeam, storageKey, children }) {
       ) : (
         dialog && (
           <PlayerDialog
+            slots={slots}
             dialog={dialog}
-            players={players}
+            players={dialog.mode === 'swap' ? roster : players}
             close={() => setDialog(null)}
             apply={apply}
+            substitute={substitute}
           />
         )
       )}
@@ -624,8 +774,19 @@ function MatchBoard({ teams, title, date, matchKey, tabsKey, navigate }) {
               {i + 1}번 전술
             </CButton>
           ))}
-          <CButton size="sm" color="light" variant="outline" onClick={addTactic}>
-            + 전술 추가
+          <CButton
+            size="sm"
+            color="light"
+            variant="outline"
+            className="position-relative"
+            onClick={addTactic}
+          >
+            <span className="invisible" aria-hidden="true">
+              1번 전술
+            </span>
+            <span className="position-absolute top-50 start-50 translate-middle text-nowrap">
+              + 전술 추가
+            </span>
           </CButton>
         </div>
         {tabsError && (

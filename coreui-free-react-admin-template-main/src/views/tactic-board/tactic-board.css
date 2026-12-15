@@ -1,13 +1,13 @@
 ﻿/* Limit the full-screen layout to the mounted tactics editor. */
 .sidebar:has(~ .wrapper .tb-page),
-.wrapper:has(.tb-page) > :is(.header, .footer) {
+.min-vh-100:has(> .body .tb-page) > :is(.header, .footer) {
   display: none !important;
 }
 .wrapper:has(.tb-page) {
   padding-inline: 0;
   background: #101724;
 }
-.wrapper > .body > .container-lg:has(> .tb-page) {
+.body > .container-lg:has(> .tb-page) {
   max-width: none;
   padding-inline: 0 !important;
 }
@@ -62,12 +62,16 @@
 .tb-match {
   grid-column: 1 / -1;
 }
+.tb-match [role='group'] .btn {
+  min-height: 52px;
+  padding: 0.625rem clamp(0.75rem, 2.5vw, 1.5rem);
+  font-size: 1.125rem;
+  font-weight: 600;
+  border-radius: 0.5rem;
+}
 .tb-panel {
   margin-top: 1rem;
   min-width: 0;
-}
-.tb-panel .tb-settings {
-  max-height: 80dvh;
 }
 .tb-scroll {
   min-height: 0;
@@ -88,14 +92,14 @@
     .tb-layout {
       grid-template-columns: minmax(0, 65fr) minmax(340px, 35fr);
     }
-    /* The pitch alone determines the row height, even with a long roster. */
     .tb-panel {
+      /* Only the pitch sets the grid row height. */
       contain: size;
+      align-self: stretch;
       margin-top: 0;
     }
     .tb-panel .tb-settings {
-      height: 100%;
-      max-height: none;
+      max-height: 100%;
     }
   }
 }
@@ -155,9 +159,6 @@
 
 .tactic-board-player {
   position: absolute;
-  display: grid;
-  justify-items: center;
-  gap: 0.15rem;
   transform: translate(-50%, -50%);
 }
 .tactic-board-area::before {
@@ -173,62 +174,148 @@
 .tactic-board-area-top::before {
   top: 0;
 }
+.tb-spot {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+  justify-items: center;
+  text-align: center;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: white;
+  line-height: 1.1;
+  font-size: clamp(10px, 3cqw, 24px);
+  text-shadow:
+    0 1px 3px #001e19,
+    0 0 4px #001e19;
+}
 .tactic-board-player {
-  font-size: clamp(10px, 2.4cqw, 15px);
-  white-space: nowrap;
-  line-height: 1.25;
+  --marker-size: clamp(25px, 9.6cqw, 100px);
 }
 .tb-marker {
-  width: clamp(21px, 6.5cqw, 44px);
+  display: grid;
+  place-items: center;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  width: var(--marker-size);
   aspect-ratio: 1;
-  background: var(--orange);
-  border: 2px solid #ffca95;
   border-radius: 50%;
-  box-shadow: 0 3px 6px #08152580;
-  margin-bottom: 0.15rem;
+  background: linear-gradient(#ff961d, #eb7000);
+  border: 1px solid #ffab49;
+  box-shadow: 0 2px 5px #08152566;
+  font-size: clamp(13px, 4.5cqw, 48px);
+  font-weight: 800;
+  text-shadow: 0 1px 2px #72300066;
 }
 .tb-keeper {
-  background: #20c88b;
-  border-color: #95f4cd;
+  background: #149e6e;
+  border-color: #7ce6b9;
+}
+button.tb-spot:is(:hover, :focus-visible) .tb-marker,
+.tb-substitution > .tb-marker:is(:hover, :focus-visible) {
+  outline: 2px solid white;
+  outline-offset: 2px;
+}
+.tb-substitution {
+  isolation: isolate;
+  user-select: none;
+}
+.tb-substitution > .tb-marker {
+  grid-area: 1 / 1;
+  padding: 0;
+  color: white;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.tb-substitution > .tb-marker,
+.tb-substitution-label {
+  transform: translate(
+    calc(var(--marker-size) * var(--step) * 0.24),
+    calc(var(--marker-size) * var(--step) * 0.12)
+  );
+}
+.tb-substitution > .tb-marker[aria-pressed='true'] {
+  cursor: default;
+}
+.tb-substitution > .tb-marker[aria-pressed='false'] {
+  background: #88939e;
+  border-color: #c5cdd6;
+}
+.tb-substitution-label {
+  grid-row: 2;
+  /* Keep the text below the lowest circle while centering it on the selected one. */
+  position: relative;
+  top: calc(var(--marker-size) * (var(--last-step) - var(--step)) * 0.12);
+}
+.tb-position,
+.tb-pitch-name {
+  width: 100%;
+  min-width: 0;
+  text-align: center;
+  background: transparent;
+  font-weight: 700;
+  margin-top: 0.35cqw;
+  min-height: 1.1em;
 }
 .tb-position {
-  padding: 0.12em 0.35em;
-  background: #0d1b2f;
-  border-radius: 4px;
-  font-weight: 600;
+  font-size: 0.92em;
 }
-.tb-position {
-  color: #fff;
-  font-size: max(12px, 1em);
+.tb-pitch-name {
+  max-width: 96%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+@container (max-width: 360px) {
+  .tb-spot {
+    font-size: 9px;
+  }
+  .tactic-board-player {
+    --marker-size: 8.5cqw;
+  }
 }
 .tb-settings.card {
+  container-type: inline-size;
   background: #1c2533;
   color: inherit;
   border-color: #334053;
   border-radius: 0.75rem;
 }
+.tb-settings .tb-scroll {
+  padding: clamp(1rem, 4cqw, 1.5rem);
+  font-size: clamp(1rem, 4cqw, 1.125rem);
+}
+.tb-settings h2.h5 {
+  font-size: clamp(1.25rem, 5cqw, 1.5rem);
+}
+.tb-settings .tb-add,
+.tb-settings .tb-scroll > .btn {
+  font-size: 0.95em;
+  padding: 0.5em 0.8em;
+}
 .tb-fields {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
-  gap: 0.65rem;
-  font-size: 0.9rem;
+  gap: 0.9em;
 }
 .tb-fields :is(input, select) {
   min-width: 0;
   background-color: #111a28;
   color: #fff;
   border-color: #41516a;
-  font-size: 0.9rem;
+  font-size: 1em;
+  min-height: 2.75em;
 }
 .tb-settings .table {
   --cui-table-bg: transparent;
   --cui-table-color: #eef4ff;
   --cui-table-border-color: #344154;
-  font-size: 0.875rem;
+  font-size: 1em;
 }
 .tb-settings :is(th, td) {
-  padding: 0.35rem 0.2rem;
+  padding: 0.6em 0.2rem;
 }
 .tb-settings th {
   color: #b3c0d2;
@@ -251,7 +338,7 @@
   border-radius: 50%;
   background: #f8fafc;
   color: #172235;
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: 700;
 }
 @container (max-width: 320px) {
@@ -299,9 +386,9 @@
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
-  min-height: 34px;
-  padding: 0.35rem 0.5rem;
-  font-size: 0.8125rem;
+  min-height: 38px;
+  padding: 0.4em 0.55em;
+  font-size: 0.9em;
   white-space: nowrap;
   border-radius: 9px;
   color: #d5dfed;
@@ -332,7 +419,7 @@
   padding-left: 0.55rem;
 }
 .tb-empty {
-  font-size: 0.85rem;
+  font-size: 1em;
   text-align: center;
   color: #b5c3d7;
   padding: 1rem 0.25rem;
@@ -352,12 +439,7 @@
   text-align: left;
   overflow-wrap: anywhere;
 }
-button.tb-marker {
-  padding: 0;
-  color: #101724;
-  font-weight: 800;
-  font-size: clamp(11px, 3cqw, 18px);
-}
+
 .tb-dialog .modal-content {
   background: #1c2533;
   color: #f5f8ff;
@@ -428,4 +510,9 @@ button.tb-marker {
 }
 .tb-swap .modal-body {
   grid-template-columns: minmax(0, 1fr);
+}
+.tb-formation-error {
+  color: #ff8585;
+  margin-top: 0.5rem;
+  font-size: 0.9em;
 }
