@@ -92,8 +92,7 @@ function swapPlayers(players, out, incoming) {
   })
 }
 
-function PlayerDialog({ dialog, players, close, apply, remove }) {
-  const [mode, setMode] = React.useState(dialog.mode)
+function PlayerDialog({ dialog, players, close, apply }) {
   const [error, setError] = React.useState('')
   const current = dialog.player
   const starters = players.filter((p) => p.slot)
@@ -101,11 +100,10 @@ function PlayerDialog({ dialog, players, close, apply, remove }) {
   const available = formation433.filter(
     (s) => !starters.some((p) => p.slot === s.id && p.id !== current?.id),
   )
-  const [slot, setSlot] = React.useState(current?.slot ?? available[0]?.id ?? '')
   const [position, setPosition] = React.useState(
     current?.position ?? available[0]?.position ?? 'GK',
   )
-  const swap = mode === 'swap'
+  const swap = dialog.mode === 'swap'
   const submit = (event) => {
     event.preventDefault()
     const data = new FormData(event.currentTarget)
@@ -118,6 +116,13 @@ function PlayerDialog({ dialog, players, close, apply, remove }) {
     if (!name) return setError('선수 이름을 입력하세요.')
     if (players.some((p) => p.id !== current?.id && p.number === number))
       return setError('이미 사용 중인 등번호입니다.')
+    const slot =
+      data.get('role') === 'starter'
+        ? current?.slot && current.position === position
+          ? current.slot
+          : (available.find((s) => s.position === position)?.id ??
+            (current?.slot || available[0]?.id))
+        : ''
     const player = { id: current?.id ?? crypto.randomUUID(), name, number, position, slot }
     apply(current ? players.map((p) => (p.id === current.id ? player : p)) : [...players, player])
   }
@@ -137,50 +142,13 @@ function PlayerDialog({ dialog, players, close, apply, remove }) {
       </CModalHeader>
       <form onSubmit={submit}>
         <CModalBody className="d-grid gap-3">
-          {!current && (
-            <div className="d-flex gap-2">
-              {['add', 'swap'].map((value) => (
-                <CButton
-                  type="button"
-                  key={value}
-                  className="flex-fill"
-                  color={mode === value ? 'warning' : 'secondary'}
-                  variant={mode === value ? undefined : 'outline'}
-                  onClick={() => setMode(value)}
-                >
-                  {value === 'add' ? '선수 추가' : '선수 교체'}
-                </CButton>
-              ))}
-            </div>
-          )}
-          <div hidden={swap}>
-            <fieldset disabled={swap} className="d-grid gap-3">
-              <CFormSelect
-                label="선발 / 후보"
-                value={slot}
-                onChange={(e) => {
-                  setSlot(e.target.value)
-                  const spot = available.find((s) => s.id === e.target.value)
-                  if (spot) setPosition(spot.position)
-                }}
-              >
-                {available.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    선발 · {s.id.toUpperCase()}
-                  </option>
-                ))}
-                <option value="">후보 선수</option>
-              </CFormSelect>
+          {!swap && (
+            <>
               <CFormSelect
                 label="포지션"
                 options={positions}
                 value={position}
-                onChange={(e) => {
-                  const value = e.target.value
-                  setPosition(value)
-                  if (slot && !available.some((s) => s.id === slot && s.position === value))
-                    setSlot(available.find((s) => s.position === value)?.id ?? slot)
-                }}
+                onChange={(e) => setPosition(e.target.value)}
               />
               <CFormInput
                 label="선수 이름"
@@ -198,13 +166,23 @@ function PlayerDialog({ dialog, players, close, apply, remove }) {
                 required
                 defaultValue={current?.number}
               />
+              <CFormSelect
+                label="구분"
+                name="role"
+                defaultValue={(current ? current.slot : available.length) ? 'starter' : 'bench'}
+              >
+                <option value="starter" disabled={!available.length}>
+                  선발
+                </option>
+                <option value="bench">후보</option>
+              </CFormSelect>
               {error && (
                 <div role="alert" className="text-warning">
                   {error}
                 </div>
               )}
-            </fieldset>
-          </div>
+            </>
+          )}
           {swap && (
             <>
               <CFormSelect required label="교체되는 선수 (OUT)" name="out">
@@ -227,17 +205,6 @@ function PlayerDialog({ dialog, players, close, apply, remove }) {
           )}
         </CModalBody>
         <CModalFooter>
-          {current && (
-            <CButton
-              type="button"
-              color="danger"
-              variant="outline"
-              className="me-auto"
-              onClick={() => remove(current)}
-            >
-              삭제
-            </CButton>
-          )}
           {!swap && (
             <CButton type="button" color="secondary" onClick={close}>
               취소
@@ -249,7 +216,7 @@ function PlayerDialog({ dialog, players, close, apply, remove }) {
             color="warning"
             disabled={swap && (!starters.length || !bench.length)}
           >
-            {swap ? '선수 교체 적용 ⇄' : current ? '수정 완료' : '추가'}
+            {swap ? '선수 교체 적용 ⇄' : current ? '수정' : '추가'}
           </CButton>
         </CModalFooter>
       </form>
@@ -261,26 +228,22 @@ function Editor({ teams, team, setTeam, storageKey, children }) {
   const [board, setBoard] = React.useState(() => loadBoard(storageKey))
   const [past, setPast] = React.useState([])
   const [dialog, setDialog] = React.useState(null)
-  const [notice, setNotice] = React.useState('')
   const { players, coach, formation } = board
   const fieldId = React.useId()
   const coachStart = React.useRef(null)
   function change(next, previous = board) {
     setPast((history) => [...history.slice(-99), previous])
     setBoard(next)
-    setNotice('저장 전 변경 사항이 있습니다.')
   }
   function undo() {
     setBoard(past.at(-1))
     setPast(past.slice(0, -1))
-    setNotice('이전 상태로 되돌렸습니다.')
   }
   function save() {
     try {
       localStorage.setItem(storageKey, JSON.stringify(board))
-      setNotice('이 브라우저에 전술을 저장했습니다.')
     } catch {
-      setNotice('저장하지 못했습니다. 브라우저 저장 공간을 확인하세요.')
+      window.alert('저장하지 못했습니다. 브라우저 저장 공간을 확인하세요.')
     }
   }
   function apply(next) {
@@ -334,9 +297,6 @@ function Editor({ teams, team, setTeam, storageKey, children }) {
                 전술 저장
               </CButton>
             </div>
-            <div role="status" className="tb-notice">
-              {notice}
-            </div>
             <h2 className="h5 fw-bold mb-3">전술 설정</h2>
             <div className="tb-fields">
               <label htmlFor={fieldId + '-tb-team'}>팀 이름</label>
@@ -383,48 +343,30 @@ function Editor({ teams, team, setTeam, storageKey, children }) {
                 + 선수 추가
               </CButton>
             </div>
-            {[true, false].map((starting) => {
-              const group = players.filter((p) => Boolean(p.slot) === starting)
-              return (
-                <section key={String(starting)}>
-                  <h3 className="fs-6">
-                    {starting ? '선발' : '후보'} <small>{group.length}명</small>
-                  </h3>
-                  {group.length ? (
-                    <CTable align="middle">
-                      <thead>
-                        <tr>
-                          <th>포지션</th>
-                          <th>선수 이름</th>
-                          <th>등번호</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {group.map((p) => (
-                          <tr
-                            key={p.id}
-                            onClick={() => edit(p)}
-                            onContextMenu={(e) => context(e, p)}
-                          >
-                            <td>{p.position}</td>
-                            <td>
-                              <button type="button" className="tb-name">
-                                {p.name}
-                              </button>
-                            </td>
-                            <td>
-                              <span>{p.number}</span>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </CTable>
-                  ) : (
-                    <p className="tb-empty">등록된 {starting ? '선발' : '후보'} 선수가 없습니다.</p>
-                  )}
-                </section>
-              )
-            })}
+            <CTable align="middle" aria-label="선수 명단">
+              <thead>
+                <tr>
+                  <th>포지션</th>
+                  <th>선수 이름</th>
+                  <th>구분</th>
+                </tr>
+              </thead>
+              <tbody>
+                {players.map((p) => (
+                  <tr key={p.id} onClick={() => edit(p)} onContextMenu={(e) => context(e, p)}>
+                    <td>{p.position}</td>
+                    <td>
+                      <button type="button" className="tb-name">
+                        {p.name}
+                        <span aria-label={p.number + '번'}>{p.number}</span>
+                      </button>
+                    </td>
+                    <td>{p.slot ? '선발' : '후보'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </CTable>
+            {!players.length && <p className="tb-empty">등록된 선수가 없습니다.</p>}
             <CButton
               className="w-100"
               color="light"
@@ -433,7 +375,6 @@ function Editor({ teams, team, setTeam, storageKey, children }) {
             >
               ⇄ 선수 교체
             </CButton>
-            <small className="d-block mt-2">선수 클릭으로 수정 · 우클릭으로 삭제</small>
           </CCardBody>
         </CCard>
       </div>
@@ -443,12 +384,12 @@ function Editor({ teams, team, setTeam, storageKey, children }) {
           players={players}
           close={() => setDialog(null)}
           apply={apply}
-          remove={remove}
         />
       )}
     </div>
   )
 }
+
 const TacticBoard = () => {
   const navigate = useNavigate()
   const { state } = useLocation()

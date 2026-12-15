@@ -264,11 +264,12 @@
   padding-inline: 0.55rem;
   white-space: nowrap;
 }
-.tb-notice {
-  min-height: 1.9rem;
-  font-size: 0.8rem;
-  color: #ffbe88;
-  padding-block: 0.3rem;
+.tb-actions {
+  margin-bottom: 1rem;
+}
+.tb-name span {
+  margin-inline-start: 0.45rem;
+  vertical-align: middle;
 }
 .tb-settings tbody tr {
   cursor: pointer;
