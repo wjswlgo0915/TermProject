@@ -240,7 +240,9 @@
 .tb-settings tr > :last-child {
   text-align: center;
 }
-.tb-settings td span {
+.tb-number {
+  flex-shrink: 0;
+  line-height: 1;
   display: inline-grid;
   place-items: center;
   width: 1.55rem;
@@ -312,9 +314,10 @@
 .tb-actions .btn:disabled {
   opacity: 0.4;
 }
-.tb-name span {
-  flex-shrink: 0;
-  line-height: 1;
+.tb-name-text {
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .tb-settings tbody tr {
   cursor: pointer;

@@ -178,7 +178,7 @@ function PlayerDialog({ dialog, players, close, apply }) {
                 label="선수 이름"
                 name="name"
                 required
-                maxLength={40}
+                maxLength={50}
                 defaultValue={current?.name}
               />
               <CFormInput
@@ -302,6 +302,7 @@ function Editor({ teams, team, setTeam, storageKey, children }) {
   const [past, setPast] = React.useState([])
   const [dialog, setDialog] = React.useState(null)
   const { players, coach, formation } = board
+  const roster = [...players.filter((p) => p.slot), ...players.filter((p) => !p.slot)]
   const fieldId = React.useId()
   const composing = React.useRef(false)
   const lastCoach = React.useRef(coach)
@@ -448,13 +449,15 @@ function Editor({ teams, team, setTeam, storageKey, children }) {
                 </tr>
               </thead>
               <tbody>
-                {players.map((p) => (
+                {roster.map((p) => (
                   <tr key={p.id} onClick={() => edit(p)} onContextMenu={(e) => context(e, p)}>
                     <td>{p.position}</td>
                     <td>
                       <button type="button" className="tb-name">
-                        {p.name}
-                        <span aria-label={p.number + '번'}>{p.number}</span>
+                        <span className="tb-name-text">{p.name}</span>
+                        <span className="tb-number" aria-label={p.number + '번'}>
+                          {p.number}
+                        </span>
                       </button>
                     </td>
                     <td>{p.slot ? '선발' : '후보'}</td>
