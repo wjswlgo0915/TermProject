@@ -18,7 +18,7 @@ import {
 import { formation433 } from './formation433'
 import './tactic-board.css'
 
-const Pitch = ({ players, edit, context }) => (
+const Pitch = ({ formation, players, edit, context }) => (
   <div className="tactic-board-pitch">
     <div className="tactic-board-markings" aria-hidden="true">
       <span className="tactic-board-halfway" />
@@ -26,31 +26,33 @@ const Pitch = ({ players, edit, context }) => (
       <span className="tactic-board-area tactic-board-area-top" />
       <span className="tactic-board-area tactic-board-area-bottom" />
     </div>
-    <ul className="tactic-board-players" aria-label="4-3-3 선수 배치">
-      {formation433.map(({ id, position, x, y }) => {
-        const p = players.find((item) => item.slot === id)
-        return (
-          <li key={id} className="tactic-board-player" style={{ left: x + '%', top: y + '%' }}>
-            {p ? (
-              <button
-                type="button"
-                className={id === 'gk' ? 'tb-marker tb-keeper' : 'tb-marker'}
-                aria-label={describe(p)}
-                title={describe(p)}
-                onClick={() => edit(p)}
-                onContextMenu={(e) => context(e, p)}
-              >
-                {p.number}
-              </button>
-            ) : (
-              <span className={id === 'gk' ? 'tb-marker tb-keeper' : 'tb-marker'} />
-            )}
+    {formation && (
+      <ul className="tactic-board-players" aria-label="4-3-3 선수 배치">
+        {formation433.map(({ id, position, x, y }) => {
+          const p = players.find((item) => item.slot === id)
+          return (
+            <li key={id} className="tactic-board-player" style={{ left: x + '%', top: y + '%' }}>
+              {p ? (
+                <button
+                  type="button"
+                  className={id === 'gk' ? 'tb-marker tb-keeper' : 'tb-marker'}
+                  aria-label={describe(p)}
+                  title={describe(p)}
+                  onClick={() => edit(p)}
+                  onContextMenu={(e) => context(e, p)}
+                >
+                  {p.number}
+                </button>
+              ) : (
+                <span className={id === 'gk' ? 'tb-marker tb-keeper' : 'tb-marker'} />
+              )}
 
-            <span className="tb-position">{position}</span>
-          </li>
-        )
-      })}
-    </ul>
+              <span className="tb-position">{position}</span>
+            </li>
+          )
+        })}
+      </ul>
+    )}
   </div>
 )
 
@@ -82,7 +84,7 @@ const preferredSlots = {
   SS: 'st',
 }
 
-const empty = { coach: '', formation: '4-3-3', players: [] }
+const empty = { coach: '', formation: '', players: [] }
 const describe = (p) => p.position + ' · ' + p.name + ' ' + p.number + '번'
 
 function loadBoard(key) {
@@ -351,7 +353,7 @@ function Editor({ teams, team, setTeam, storageKey, children }) {
     <div className="tb-layout">
       <div className="tb-match">{children}</div>
       <div className="tb-main">
-        <Pitch players={players} edit={edit} context={context} />
+        <Pitch formation={formation} players={players} edit={edit} context={context} />
       </div>
       <div className="tb-panel">
         <CCard className="tb-settings">
@@ -416,12 +418,20 @@ function Editor({ teams, team, setTeam, storageKey, children }) {
               <label htmlFor={fieldId + '-tb-formation'}>포메이션</label>
               <CFormSelect
                 id={fieldId + '-tb-formation'}
-                options={['4-3-3', '4-2-3-1', '4-4-2', '3-5-2']}
+                options={[
+                  { label: '포메이션 선택', value: '' },
+                  '4-3-3',
+                  '4-2-3-1',
+                  '4-4-2',
+                  '3-5-2',
+                ]}
                 value={formation}
                 onChange={(e) => change({ ...board, formation: e.target.value })}
               />
             </div>
-            {formation !== '4-3-3' && <small>전술판 배치는 4-3-3으로 고정됩니다.</small>}
+            {formation && formation !== '4-3-3' && (
+              <small>전술판 배치는 4-3-3으로 고정됩니다.</small>
+            )}
             <div className="d-flex align-items-center justify-content-between mt-4 mb-3 pt-3 border-top flex-wrap gap-2">
               <h2 className="h5 fw-bold m-0">선수 명단</h2>
               <CButton size="sm" className="tb-add" onClick={() => setDialog({ mode: 'add' })}>
