@@ -73,7 +73,7 @@ const positions = [
 ]
 
 const empty = { coach: '', formation: '4-3-3', players: [] }
-const describe = (p) => p.number + '번 ' + p.name + ' · ' + p.position
+const describe = (p) => p.position + ' · ' + p.name + ' ' + p.number + '번'
 
 function loadBoard(key) {
   try {
@@ -162,9 +162,11 @@ function PlayerDialog({ dialog, players, close, apply }) {
               <CFormInput
                 label="등번호"
                 name="number"
-                type="number"
-                min={1}
-                max={99}
+                type="text"
+                inputMode="numeric"
+                pattern="[1-9][0-9]?"
+                maxLength={2}
+                title="1부터 99까지의 등번호를 입력하세요."
                 required
                 defaultValue={current?.number}
               />
@@ -320,18 +322,23 @@ function Editor({ teams, team, setTeam, storageKey, children }) {
   }
   return (
     <div className="tb-layout">
+      <div className="tb-match">{children}</div>
       <div className="tb-main">
-        {children}
         <Pitch players={players} edit={edit} context={context} />
       </div>
-      <div>
+      <div className="tb-panel">
         <CCard className="tb-settings">
-          <CCardBody>
+          <CCardBody
+            className="tb-scroll"
+            role="region"
+            aria-label="전술 설정 및 선수 명단"
+            tabIndex={0}
+          >
             <div className="tb-actions">
               <h2 className="h5 fw-bold me-auto mb-0">전술 설정</h2>
               <span title="되돌리기">
                 <CButton aria-label="되돌리기" disabled={!past.length} onClick={undo}>
-                  <CIcon icon={cilActionUndo} size="lg" />
+                  <CIcon icon={cilActionUndo} /> 되돌리기
                 </CButton>
               </span>
               <CButton
@@ -339,7 +346,7 @@ function Editor({ teams, team, setTeam, storageKey, children }) {
                 aria-label="초기화"
                 onClick={() => setDialog({ mode: 'reset' })}
               >
-                <CIcon icon={cilReload} size="lg" />
+                <CIcon icon={cilReload} /> 초기화
               </CButton>
             </div>
             {saveFailed && (
