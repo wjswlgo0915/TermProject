@@ -252,3 +252,63 @@
   border-bottom: 1px solid #344154;
   padding-bottom: 1rem;
 }
+.tb-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  border-bottom: 1px solid #394559;
+  padding-bottom: 1rem;
+}
+.tb-actions .btn {
+  padding-inline: 0.55rem;
+  white-space: nowrap;
+}
+.tb-notice {
+  min-height: 1.9rem;
+  font-size: 0.8rem;
+  color: #ffbe88;
+  padding-block: 0.3rem;
+}
+.tb-settings tbody tr {
+  cursor: pointer;
+}
+.tb-settings tbody tr:hover,
+.tb-settings tbody tr:focus-within {
+  background: #303e51;
+}
+.tb-empty {
+  font-size: 0.85rem;
+  text-align: center;
+  color: #b5c3d7;
+  padding: 1rem 0.25rem;
+  background: #141e2c;
+  border-radius: 0.5rem;
+}
+.tb-name {
+  color: inherit;
+  font: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+button.tb-marker {
+  padding: 0;
+  color: #101724;
+  font-weight: 800;
+  font-size: clamp(11px, 3cqw, 18px);
+}
+.tb-dialog .modal-content {
+  background: #1c2533;
+  color: #f5f8ff;
+}
+.tb-dialog .form-select {
+  border-radius: 1.5rem;
+}
+.tb-dialog .btn-warning {
+  background: #ff913e;
+  border-color: #ff913e;
+  color: #101724;
+}
