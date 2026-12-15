@@ -164,15 +164,13 @@ function PlayerDialog({ dialog, players, close, apply }) {
                 value={position}
                 onChange={(e) => setPosition(e.target.value)}
               >
-                {Object.entries(positionGroups).map(([group, codes]) => (
-                  <optgroup key={group} label={group}>
-                    {codes.map((code) => (
-                      <option key={code} value={code}>
-                        {code}
-                      </option>
-                    ))}
-                  </optgroup>
-                ))}
+                {Object.values(positionGroups)
+                  .flat()
+                  .map((code) => (
+                    <option key={code} value={code}>
+                      {code}
+                    </option>
+                  ))}
               </CFormSelect>
               <CFormInput
                 label="선수 이름"
@@ -510,18 +508,23 @@ const TacticBoard = () => {
   const { state } = useLocation()
   const match = state?.match ?? state ?? {}
   const teams = [match.homeTeam, match.awayTeam].filter(Boolean)
+  const title =
+    match.title?.trim() ||
+    match.matchTitle?.trim() ||
+    match.matchName?.trim() ||
+    (teams.length === 2 ? teams.join(' vs ') : '경기 정보 입력')
   const date = match.date ?? match.matchDate
 
   const matchKey = match.id ?? match.matchId ?? [teams, date]
   const tabsKey = 'tacticnote:tabs:v1:' + JSON.stringify(matchKey)
-  return <MatchBoard key={tabsKey} {...{ teams, date, matchKey, tabsKey, navigate }} />
+  return <MatchBoard key={tabsKey} {...{ teams, title, date, matchKey, tabsKey, navigate }} />
 }
 
 function boardKey(matchKey, team, id) {
   return 'tacticnote:board:v1:' + JSON.stringify(id === 1 ? [matchKey, team] : [matchKey, team, id])
 }
 
-function MatchBoard({ teams, date, matchKey, tabsKey, navigate }) {
+function MatchBoard({ teams, title, date, matchKey, tabsKey, navigate }) {
   const [tabs, setTabs] = React.useState(() => {
     try {
       const saved = JSON.parse(localStorage.getItem(tabsKey))
@@ -597,11 +600,13 @@ function MatchBoard({ teams, date, matchKey, tabsKey, navigate }) {
         team={team}
         setTeam={selectTeam}
       >
-        <h1 className="h3 fw-bold mb-2">
-          {teams.length === 2 ? teams.join(' vs ') : '축구 전술판'}
-        </h1>
+        {title && <h1 className="h3 fw-bold mb-2">{title}</h1>}
         {date && <time dateTime={date}>{String(date).replaceAll('-', '.')}</time>}
-        <div className="d-flex flex-wrap gap-2 my-3" role="group" aria-label="전술 선택">
+        <div
+          className={`d-flex flex-wrap gap-2 mb-3${title || date ? ' mt-3' : ''}`}
+          role="group"
+          aria-label="전술 선택"
+        >
           {tabs.map((tab, i) => (
             <CButton
               key={tab.id}
