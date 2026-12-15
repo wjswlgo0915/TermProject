@@ -2,6 +2,10 @@
 import CIcon from '@coreui/icons-react'
 import { cilActionUndo, cilReload, cilSwapHorizontal, cilTrash } from '@coreui/icons'
 import { useLocation, useNavigate } from 'react-router-dom'
+import { onAuthStateChanged } from 'firebase/auth'
+import { auth } from '../../firebase'
+import { loadTacticBoard, saveTacticBoard } from '../../patterns/tacticBoardRepository'
+
 import {
   CButton,
   CCard,
@@ -372,7 +376,17 @@ function ConfirmDialog({ player, close, confirm }) {
   )
 }
 
-function Editor({ teams, team, setTeam, storageKey, children }) {
+
+function Editor({
+  teams,
+  team,
+  setTeam,
+  storageKey,
+  matchId,
+  userId,
+  children,
+}) {
+
   const [board, setBoard] = React.useState(() => loadBoard(storageKey))
   const [past, setPast] = React.useState([])
   const [dialog, setDialog] = React.useState(null)
@@ -397,16 +411,75 @@ function Editor({ teams, team, setTeam, storageKey, children }) {
   const composing = React.useRef(false)
   const lastCoach = React.useRef(coach)
   const [saveFailed, setSaveFailed] = React.useState(false)
+
+  const editedRef = React.useRef(false)
+
+  React.useEffect(() => {
+    if (!matchId || !userId) return
+
+    let cancelled = false
+
+    const fetchBoard = async () => {
+      try {
+        const savedData = await loadTacticBoard(matchId, userId)
+        const savedBoard = savedData.boards?.[storageKey]
+
+        if (
+          !cancelled &&
+          !editedRef.current &&
+          Array.isArray(savedBoard?.players)
+        ) {
+          setBoard(savedBoard)
+          lastCoach.current = savedBoard.coach ?? ''
+
+          localStorage.setItem(
+            storageKey,
+            JSON.stringify(savedBoard),
+          )
+        }
+      } catch (error) {
+        if (!cancelled) {
+          console.error('Firebase 전술판 불러오기 실패:', error)
+        }
+      }
+    }
+
+    fetchBoard()
+
+    return () => {
+      cancelled = true
+    }
+  }, [matchId, userId, storageKey])
+
+  
+  
   function persist(next) {
+    editedRef.current = true
     lastCoach.current = next.coach
     setBoard(next)
+
+    // 기존 브라우저 저장 기능 유지
     try {
       localStorage.setItem(storageKey, JSON.stringify(next))
       setSaveFailed(false)
-    } catch {
+    } catch (error) {
+      console.error('브라우저 저장 실패:', error)
       setSaveFailed(true)
     }
+
+    // Firebase에 현재 전술판 저장
+    if (matchId && userId) {
+      saveTacticBoard(matchId, userId, {
+        boards: {
+          [storageKey]: next,
+        },
+      }).catch((error) => {
+        console.error('Firebase 전술판 저장 실패:', error)
+        setSaveFailed(true)
+      })
+    }
   }
+
   function change(next, previous = board) {
     setPast((history) => [...history.slice(-99), previous])
     persist(next)
@@ -510,7 +583,7 @@ function Editor({ teams, team, setTeam, storageKey, children }) {
             </div>
             {saveFailed && (
               <p role="alert" className="text-danger-emphasis">
-                자동 저장에 실패했습니다. 브라우저 저장 공간을 확인하세요.
+                전술판 저장에 실패했습니다. 인터넷 연결과 저장 상태를 확인하세요.
               </p>
             )}
             <div className="tb-fields">
@@ -655,6 +728,17 @@ function Editor({ teams, team, setTeam, storageKey, children }) {
 
 const TacticBoard = () => {
   const navigate = useNavigate()
+
+  const [userId, setUserId] = React.useState(null)
+
+  React.useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (user) => {
+      setUserId(user?.uid ?? null)
+    })
+
+    return () => unsubscribe()
+  }, [])
+
   const { state } = useLocation()
   const match = state?.match ?? state ?? {}
   const teams = [match.homeTeam, match.awayTeam].filter(Boolean)
@@ -664,17 +748,33 @@ const TacticBoard = () => {
     match.matchName?.trim() ||
     (teams.length === 2 ? teams.join(' vs ') : '경기 정보 입력')
   const date = match.date ?? match.matchDate
-
+  const matchId = match.id ?? match.matchId ?? null
   const matchKey = match.id ?? match.matchId ?? [teams, date]
   const tabsKey = 'tacticnote:tabs:v1:' + JSON.stringify(matchKey)
-  return <MatchBoard key={tabsKey} {...{ teams, title, date, matchKey, tabsKey, navigate }} />
+  
+return (
+  <MatchBoard
+    key={tabsKey}
+    teams={teams}
+    title={title}
+    date={date}
+    matchKey={matchKey}
+    matchId={matchId}
+    userId={userId}
+    tabsKey={tabsKey}
+    navigate={navigate}
+  />
+)
+
 }
 
 function boardKey(matchKey, team, id) {
   return 'tacticnote:board:v1:' + JSON.stringify(id === 1 ? [matchKey, team] : [matchKey, team, id])
 }
 
-function MatchBoard({ teams, title, date, matchKey, tabsKey, navigate }) {
+
+function MatchBoard({ teams, title, date, matchKey, matchId, userId, tabsKey, navigate }) {
+
   const [tabs, setTabs] = React.useState(() => {
     try {
       const saved = JSON.parse(localStorage.getItem(tabsKey))
@@ -743,13 +843,17 @@ function MatchBoard({ teams, title, date, matchKey, tabsKey, navigate }) {
           </svg>
         </CButton>
       </header>
-      <Editor
-        key={storageKey}
-        storageKey={storageKey}
-        teams={teams}
-        team={team}
-        setTeam={selectTeam}
-      >
+      
+<Editor
+  key={storageKey}
+  storageKey={storageKey}
+  teams={teams}
+  team={team}
+  setTeam={selectTeam}
+  matchId={matchId}
+  userId={userId}
+>
+
         {title && <h1 className="h3 fw-bold mb-2">{title}</h1>}
         {date && <time dateTime={date}>{String(date).replaceAll('-', '.')}</time>}
         <div

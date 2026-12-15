@@ -1,37 +1,20 @@
 
-import React, { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
-import {
-  CContainer,
-  CDropdown,
-  CDropdownItem,
-  CDropdownMenu,
-  CDropdownToggle,
-  CHeader,
-  CHeaderNav,
-  useColorModes,
-} from '@coreui/react'
-import CIcon from '@coreui/icons-react'
-import {
-  cilContrast,
-  cilMoon,
-  cilSun,
-} from '@coreui/icons'
-import { onAuthStateChanged } from 'firebase/auth'
+import React, { useEffect, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { onAuthStateChanged, signOut } from 'firebase/auth'
 import { auth } from '../firebase'
 
-import { AppHeaderDropdown } from './header/index'
+import {
+  CContainer,
+  CHeader,
+} from '@coreui/react'
 
 const AppHeader = () => {
-  const headerRef = useRef(null)
   const [user, setUser] = useState(null)
   const [authLoading, setAuthLoading] = useState(true)
+  const navigate = useNavigate()
 
-  const { colorMode, setColorMode } = useColorModes(
-    'coreui-free-react-admin-template-theme',
-  )
-
-  // 로그인 상태 확인
+  // Firebase 로그인 상태 확인
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
       setUser(currentUser)
@@ -41,107 +24,99 @@ const AppHeader = () => {
     return () => unsubscribe()
   }, [])
 
-  // 스크롤 시 헤더 그림자
-  useEffect(() => {
-    const handleScroll = () => {
-      if (headerRef.current) {
-        headerRef.current.classList.toggle(
-          'shadow-sm',
-          document.documentElement.scrollTop > 0,
-        )
-      }
+  // 로그아웃 기능
+  const handleLogout = async () => {
+    try {
+      await signOut(auth)
+      navigate('/authentication/login')
+    } catch (error) {
+      console.error(error)
+      alert('로그아웃에 실패했습니다.')
     }
-
-    document.addEventListener('scroll', handleScroll)
-
-    return () => {
-      document.removeEventListener('scroll', handleScroll)
-    }
-  }, [])
+  }
 
   return (
-    <CHeader position="sticky" className="mb-4 p-0" ref={headerRef}>
+    <CHeader
+      position="sticky"
+      className="p-0"
+      style={{
+        backgroundColor: '#1c2634',
+        borderBottom: '1px solid #354252',
+      }}
+    >
       <CContainer
-        className="border-bottom px-4 d-flex align-items-center"
         fluid
-        style={{ minHeight: '64px' }}
+        className="px-4 d-flex align-items-center justify-content-between"
+        style={{ minHeight: '72px' }}
       >
-        {/* 웹사이트 이름 */}
+        {/* 웹사이트 로고 */}
         <Link
           to="/dashboard"
-          className="text-decoration-none fw-semibold text-body"
+          className="text-decoration-none d-flex align-items-center gap-2"
+          style={{
+            color: '#ffffff',
+            fontWeight: 'bold',
+            fontSize: '18px',
+          }}
         >
-          ⚽ 축구 전술 분석
+          <span style={{ fontSize: '25px' }}>⚽</span>
+          <span>축구 전술 분석</span>
         </Link>
 
-        <div className="ms-auto d-flex align-items-center gap-3">
-          {/* 로그인하지 않았을 때만 버튼 표시 */}
-          {!authLoading && !user && (
-            <div className="d-flex align-items-center gap-2">
-              <Link
-                to="/authentication/login"
-                className="btn btn-outline-primary"
-              >
-                로그인
-              </Link>
-
-              <Link
-                to="/authentication/register"
-                className="btn btn-primary"
-              >
-                회원가입
-              </Link>
-            </div>
-          )}
-
-          {/* 테마 변경 */}
-          <CHeaderNav className="d-flex align-items-center">
-            <CDropdown variant="nav-item" placement="bottom-end">
-              <CDropdownToggle
-                caret={false}
-                className="d-flex align-items-center justify-content-center"
-                style={{ width: '40px', height: '40px' }}
-              >
-                {colorMode === 'dark' ? (
-                  <CIcon icon={cilMoon} size="lg" />
-                ) : colorMode === 'auto' ? (
-                  <CIcon icon={cilContrast} size="lg" />
-                ) : (
-                  <CIcon icon={cilSun} size="lg" />
-                )}
-              </CDropdownToggle>
-
-              <CDropdownMenu>
-                <CDropdownItem
-                  active={colorMode === 'light'}
-                  onClick={() => setColorMode('light')}
+        {/* 로그인 상태에 따른 버튼 */}
+        {!authLoading && (
+          <div className="d-flex align-items-center gap-2">
+            {user ? (
+              <>
+                <span
+                  className="me-2 d-none d-sm-inline"
+                  style={{ color: '#aeb9c8', fontSize: '14px' }}
                 >
-                  <CIcon icon={cilSun} className="me-2" />
-                  라이트 모드
-                </CDropdownItem>
+                  {user.displayName || user.email}
+                </span>
 
-                <CDropdownItem
-                  active={colorMode === 'dark'}
-                  onClick={() => setColorMode('dark')}
+                <button
+                  type="button"
+                  className="btn"
+                  onClick={handleLogout}
+                  style={{
+                    color: '#ffffff',
+                    border: '1px solid #f47a16',
+                    backgroundColor: 'transparent',
+                  }}
                 >
-                  <CIcon icon={cilMoon} className="me-2" />
-                  다크 모드
-                </CDropdownItem>
-
-                <CDropdownItem
-                  active={colorMode === 'auto'}
-                  onClick={() => setColorMode('auto')}
+                  로그아웃
+                </button>
+              </>
+            ) : (
+              <>
+                <Link
+                  to="/authentication/login"
+                  className="btn"
+                  style={{
+                    color: '#ffffff',
+                    border: '1px solid #f47a16',
+                    backgroundColor: 'transparent',
+                  }}
                 >
-                  <CIcon icon={cilContrast} className="me-2" />
-                  시스템 설정
-                </CDropdownItem>
-              </CDropdownMenu>
-            </CDropdown>
+                  로그인
+                </Link>
 
-            {/* 프로필 메뉴 */}
-            <AppHeaderDropdown />
-          </CHeaderNav>
-        </div>
+                <Link
+                  to="/authentication/register"
+                  className="btn"
+                  style={{
+                    color: '#ffffff',
+                    backgroundColor: '#f47a16',
+                    border: '1px solid #f47a16',
+                  }}
+                >
+                  회원가입
+                </Link>
+              </>
+            )}
+          </div>
+        )}
       </CContainer>
     </CHeader>
   )

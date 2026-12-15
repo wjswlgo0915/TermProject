@@ -101,9 +101,19 @@ const TacticsList = () => {
       setMatchDate('')
 
       // 저장된 경기 ID를 전술판으로 전달
-      navigate('/tactic-board', {
-        state: { tacticId: savedMatch.id },
-      })
+      
+navigate('/tactic-board', {
+  state: {
+    match: {
+      id: savedMatch.id,
+      title,
+      homeTeam: homeTeam.trim(),
+      awayTeam: awayTeam.trim(),
+      matchDate,
+    },
+  },
+})
+
     } catch (err) {
       console.error(err)
       setError(err.message || '경기 저장에 실패했습니다.')
@@ -322,11 +332,21 @@ const TacticsList = () => {
                             variant="outline"
                             size="sm"
                             disabled={busyId !== null}
-                            onClick={() =>
-                              navigate('/tactic-board', {
-                                state: { tacticId: tactic.id },
-                              })
-                            }
+                            
+onClick={() =>
+  navigate('/tactic-board', {
+    state: {
+      match: {
+        id: tactic.id,
+        title: tactic.name,
+        homeTeam: tactic.homeTeam || '',
+        awayTeam: tactic.awayTeam || '',
+        matchDate: tactic.matchDate || '',
+      },
+    },
+  })
+}
+
                           >
                             전술판
                           </CButton>
