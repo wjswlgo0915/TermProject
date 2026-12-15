@@ -1,0 +1,96 @@
+﻿import React from 'react'
+import CIcon from '@coreui/icons-react'
+import { cilActionUndo, cilReload, cilSwapHorizontal, cilTrash } from '@coreui/icons'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { onAuthStateChanged } from 'firebase/auth'
+import { auth } from '../../firebase'
+import { loadTacticBoard, saveTacticBoard } from '../../patterns/tacticBoardRepository'
+import {
+  CButton,
+  CCard,
+  CCardBody,
+  CFormInput,
+  CFormSelect,
+  CTable,
+  CModal,
+  CModalBody,
+  CModalHeader,
+  CModalTitle,
+  CModalFooter,
+} from '@coreui/react'
+import { parseFormation, buildFormation, placeStarters } from './formation433'
+import './tactic-board.css'
+
+function SubstitutionMarker({ slot, edit, context }) {
+  // Viewing the previous player never changes the active lineup.
+  const { chain } = slot
+  const [active, setActive] = React.useState(chain.length - 1)
+  const selected = chain[active]
+  return (
+    <div className="tb-spot tb-substitution">
+      {chain.map((person, index) => (
+        <button
+          key={index + '-' + person.id}
+          type="button"
+          className="tb-marker"
+          style={{ '--step': index, zIndex: chain.length - Math.abs(index - active) }}
+          aria-pressed={active === index}
+          aria-label={(index === chain.length - 1 ? '현재 출전 ' : '교체 전 ') + describe(person)}
+          draggable={false}
+          onPointerDown={(event) => event.stopPropagation()}
+          onClick={(event) => {
+            event.stopPropagation()
+            setActive(index)
+          }}
+          onContextMenu={(event) => context(event, person)}
+        >
+          {active === index && person.number}
+        </button>
+      ))}
+      <button
+        type="button"
+        className="tb-spot tb-substitution-label"
+        style={{ '--step': active, '--last-step': chain.length - 1 }}
+        title={describe(selected)}
+        aria-label={slot.position + ' 위치 설정'}
+        onClick={() => edit(slot)}
+        onContextMenu={(event) => context(event, selected)}
+      >
+        <span className="tb-position">{slot.position}</span>
+        <span className="tb-pitch-name">{selected.name}</span>
+      </button>
+    </div>
+  )
+}
+
+const Pitch = ({ formation, slots, edit, context }) => (
+  <div className="tactic-board-pitch">
+    <div className="tactic-board-markings" aria-hidden="true">
+      <span className="tactic-board-halfway" />
+      <span className="tactic-board-circle" />
+      <span className="tactic-board-area tactic-board-area-top" />
+      <span className="tactic-board-area tactic-board-area-bottom" />
+    </div>
+    {slots.length > 0 && (
+      <ul className="tactic-board-players" aria-label={formation + ' 선수 배치'}>
+        {slots.map((slot) => {
+          const { id, position, x, y, player } = slot
+          const count = slots.filter((item) => item.y === y).length
+          const label = player
+            ? position + ' · ' + player.name + ' ' + player.number + '번'
+            : position
+          return (
+            <li
+              key={id}
+              className="tactic-board-player"
+              style={{ left: x + '%', top: y + '%', width: Math.min(88 / count, 36) + '%' }}
+            >
+              {slot.chain ? (
+                <SubstitutionMarker
+                  key={JSON.stringify(slot.chain.map((person) => person.id))}
+                  slot={slot}
+                  edit={edit}
+                  context={context}
+                />
+              ) : (
+                <button

@@ -2,6 +2,10 @@
 import CIcon from '@coreui/icons-react'
 import { cilActionUndo, cilReload, cilSwapHorizontal, cilTrash } from '@coreui/icons'
 import { useLocation, useNavigate } from 'react-router-dom'
+import { onAuthStateChanged } from 'firebase/auth'
+import { auth } from '../../firebase'
+import { loadTacticBoard, saveTacticBoard } from '../../patterns/tacticBoardRepository'
+
 import {
   CButton,
   CCard,
@@ -655,6 +659,17 @@ function Editor({ teams, team, setTeam, storageKey, children }) {
 
 const TacticBoard = () => {
   const navigate = useNavigate()
+
+  const [userId, setUserId] = React.useState(null)
+
+  React.useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (user) => {
+      setUserId(user?.uid ?? null)
+    })
+
+    return () => unsubscribe()
+  }, [])
+
   const { state } = useLocation()
   const match = state?.match ?? state ?? {}
   const teams = [match.homeTeam, match.awayTeam].filter(Boolean)
@@ -664,17 +679,33 @@ const TacticBoard = () => {
     match.matchName?.trim() ||
     (teams.length === 2 ? teams.join(' vs ') : '경기 정보 입력')
   const date = match.date ?? match.matchDate
-
+  const matchId = match.id ?? match.matchId ?? null
   const matchKey = match.id ?? match.matchId ?? [teams, date]
   const tabsKey = 'tacticnote:tabs:v1:' + JSON.stringify(matchKey)
-  return <MatchBoard key={tabsKey} {...{ teams, title, date, matchKey, tabsKey, navigate }} />
+  
+return (
+  <MatchBoard
+    key={tabsKey}
+    teams={teams}
+    title={title}
+    date={date}
+    matchKey={matchKey}
+    matchId={matchId}
+    userId={userId}
+    tabsKey={tabsKey}
+    navigate={navigate}
+  />
+)
+
 }
 
 function boardKey(matchKey, team, id) {
   return 'tacticnote:board:v1:' + JSON.stringify(id === 1 ? [matchKey, team] : [matchKey, team, id])
 }
 
-function MatchBoard({ teams, title, date, matchKey, tabsKey, navigate }) {
+
+function MatchBoard({ teams, title, date, matchKey, matchId, userId, tabsKey, navigate }) {
+
   const [tabs, setTabs] = React.useState(() => {
     try {
       const saved = JSON.parse(localStorage.getItem(tabsKey))
