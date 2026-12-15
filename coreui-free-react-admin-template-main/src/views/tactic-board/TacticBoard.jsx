@@ -376,7 +376,17 @@ function ConfirmDialog({ player, close, confirm }) {
   )
 }
 
-function Editor({ teams, team, setTeam, storageKey, children }) {
+
+function Editor({
+  teams,
+  team,
+  setTeam,
+  storageKey,
+  matchId,
+  userId,
+  children,
+}) {
+
   const [board, setBoard] = React.useState(() => loadBoard(storageKey))
   const [past, setPast] = React.useState([])
   const [dialog, setDialog] = React.useState(null)
@@ -401,16 +411,75 @@ function Editor({ teams, team, setTeam, storageKey, children }) {
   const composing = React.useRef(false)
   const lastCoach = React.useRef(coach)
   const [saveFailed, setSaveFailed] = React.useState(false)
+
+  const editedRef = React.useRef(false)
+
+  React.useEffect(() => {
+    if (!matchId || !userId) return
+
+    let cancelled = false
+
+    const fetchBoard = async () => {
+      try {
+        const savedData = await loadTacticBoard(matchId, userId)
+        const savedBoard = savedData.boards?.[storageKey]
+
+        if (
+          !cancelled &&
+          !editedRef.current &&
+          Array.isArray(savedBoard?.players)
+        ) {
+          setBoard(savedBoard)
+          lastCoach.current = savedBoard.coach ?? ''
+
+          localStorage.setItem(
+            storageKey,
+            JSON.stringify(savedBoard),
+          )
+        }
+      } catch (error) {
+        if (!cancelled) {
+          console.error('Firebase 전술판 불러오기 실패:', error)
+        }
+      }
+    }
+
+    fetchBoard()
+
+    return () => {
+      cancelled = true
+    }
+  }, [matchId, userId, storageKey])
+
+  
+  
   function persist(next) {
+    editedRef.current = true
     lastCoach.current = next.coach
     setBoard(next)
+
+    // 기존 브라우저 저장 기능 유지
     try {
       localStorage.setItem(storageKey, JSON.stringify(next))
       setSaveFailed(false)
-    } catch {
+    } catch (error) {
+      console.error('브라우저 저장 실패:', error)
       setSaveFailed(true)
     }
+
+    // Firebase에 현재 전술판 저장
+    if (matchId && userId) {
+      saveTacticBoard(matchId, userId, {
+        boards: {
+          [storageKey]: next,
+        },
+      }).catch((error) => {
+        console.error('Firebase 전술판 저장 실패:', error)
+        setSaveFailed(true)
+      })
+    }
   }
+
   function change(next, previous = board) {
     setPast((history) => [...history.slice(-99), previous])
     persist(next)
@@ -514,7 +583,7 @@ function Editor({ teams, team, setTeam, storageKey, children }) {
             </div>
             {saveFailed && (
               <p role="alert" className="text-danger-emphasis">
-                자동 저장에 실패했습니다. 브라우저 저장 공간을 확인하세요.
+                전술판 저장에 실패했습니다. 인터넷 연결과 저장 상태를 확인하세요.
               </p>
             )}
             <div className="tb-fields">
@@ -774,13 +843,17 @@ function MatchBoard({ teams, title, date, matchKey, matchId, userId, tabsKey, na
           </svg>
         </CButton>
       </header>
-      <Editor
-        key={storageKey}
-        storageKey={storageKey}
-        teams={teams}
-        team={team}
-        setTeam={selectTeam}
-      >
+      
+<Editor
+  key={storageKey}
+  storageKey={storageKey}
+  teams={teams}
+  team={team}
+  setTeam={selectTeam}
+  matchId={matchId}
+  userId={userId}
+>
+
         {title && <h1 className="h3 fw-bold mb-2">{title}</h1>}
         {date && <time dateTime={date}>{String(date).replaceAll('-', '.')}</time>}
         <div
