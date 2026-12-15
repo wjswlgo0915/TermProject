@@ -254,18 +254,30 @@
 }
 .tb-actions {
   display: flex;
-  justify-content: flex-end;
-  flex-wrap: wrap;
-  gap: 0.4rem;
+  align-items: center;
+  gap: 0.35rem;
+  margin-bottom: 1rem;
+  padding-bottom: 0.8rem;
   border-bottom: 1px solid #394559;
-  padding-bottom: 1rem;
 }
 .tb-actions .btn {
-  padding-inline: 0.55rem;
-  white-space: nowrap;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: 9px;
+  color: #d5dfed;
+  background: #253346;
+  border: 1px solid #3a495f;
 }
-.tb-actions {
-  margin-bottom: 1rem;
+.tb-actions .btn:hover,
+.tb-actions .btn:focus-visible {
+  color: var(--orange);
+  border-color: var(--orange);
+}
+.tb-actions .btn:disabled {
+  opacity: 0.4;
 }
 .tb-name span {
   margin-inline-start: 0.45rem;
@@ -312,4 +324,70 @@ button.tb-marker {
   background: #ff913e;
   border-color: #ff913e;
   color: #101724;
+}
+.tb-dialog .modal-content {
+  border: 1px solid #405069;
+  border-radius: 1rem;
+  box-shadow: 0 18px 60px #050c1999;
+  overflow-wrap: anywhere;
+}
+.tb-dialog .modal-title {
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+.tb-dialog .modal-header,
+.tb-dialog .modal-footer {
+  border-color: #354256;
+}
+.tb-dialog .modal-header,
+.tb-dialog .modal-body {
+  padding: 1.25rem;
+}
+.tb-dialog .btn-warning,
+.tb-confirm .btn-danger {
+  font-weight: 600;
+}
+.tb-confirm .btn-danger {
+  color: white;
+  background: #c73949;
+  border-color: #c73949;
+}
+.tb-confirm .btn {
+  min-width: 5rem;
+}
+.tb-confirm .btn-outline-secondary {
+  color: #e3ebf5;
+}
+.tb-target {
+  display: block;
+  padding: 0.8rem 1rem;
+  margin-bottom: 1rem;
+  background: #111a28;
+  border-radius: 0.6rem;
+}
+.tb-detail,
+.tb-swap .form-label {
+  color: #becbdd;
+  font-size: 0.9rem;
+}
+.tb-swap .form-select {
+  min-height: 46px;
+  padding-left: 1rem;
+  background-color: #111a28;
+  color: #f5f8ff;
+  border-color: #43536a;
+}
+.tb-swap .form-select:focus {
+  border-color: #ff913e;
+  box-shadow: 0 0 0 3px #ff913e22;
+}
+.tb-swap .modal-footer {
+  border: 0;
+  padding: 0 1rem 1rem;
+}
+.tb-swap .btn-warning {
+  min-height: 44px;
+}
+.tb-swap .modal-body {
+  grid-template-columns: minmax(0, 1fr);
 }

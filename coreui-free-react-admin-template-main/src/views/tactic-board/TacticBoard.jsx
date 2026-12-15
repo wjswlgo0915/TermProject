@@ -1,4 +1,6 @@
 ﻿import React from 'react'
+import CIcon from '@coreui/icons-react'
+import { cilActionUndo, cilReload, cilSwapHorizontal, cilTrash } from '@coreui/icons'
 import { useLocation, useNavigate } from 'react-router-dom'
 import {
   CButton,
@@ -132,7 +134,7 @@ function PlayerDialog({ dialog, players, close, apply }) {
       alignment="center"
       onClose={close}
       aria-labelledby="tb-title"
-      className="tb-dialog"
+      className={swap ? 'tb-dialog tb-swap' : 'tb-dialog'}
       data-coreui-theme="dark"
     >
       <CModalHeader>
@@ -185,7 +187,12 @@ function PlayerDialog({ dialog, players, close, apply }) {
           )}
           {swap && (
             <>
-              <CFormSelect required label="교체되는 선수 (OUT)" name="out">
+              <CFormSelect
+                required
+                disabled={!starters.length}
+                label="교체되는 선수 (OUT)"
+                name="out"
+              >
                 {!starters.length && <option value="">선발 선수를 먼저 추가하세요</option>}
                 {starters.map((p) => (
                   <option key={p.id} value={p.id}>
@@ -193,7 +200,7 @@ function PlayerDialog({ dialog, players, close, apply }) {
                   </option>
                 ))}
               </CFormSelect>
-              <CFormSelect required label="교체 투입 선수 (IN)" name="in">
+              <CFormSelect required disabled={!bench.length} label="교체 투입 선수 (IN)" name="in">
                 {!bench.length && <option value="">후보 선수를 먼저 추가하세요</option>}
                 {bench.map((p) => (
                   <option key={p.id} value={p.id}>
@@ -216,10 +223,63 @@ function PlayerDialog({ dialog, players, close, apply }) {
             color="warning"
             disabled={swap && (!starters.length || !bench.length)}
           >
-            {swap ? '선수 교체 적용 ⇄' : current ? '수정' : '추가'}
+            {swap ? (
+              <>
+                선수 교체 적용 <CIcon icon={cilSwapHorizontal} className="ms-1" />
+              </>
+            ) : current ? (
+              '수정'
+            ) : (
+              '추가'
+            )}
           </CButton>
         </CModalFooter>
       </form>
+    </CModal>
+  )
+}
+
+function ConfirmDialog({ player, team, close, confirm }) {
+  return (
+    <CModal
+      visible
+      alignment="center"
+      className="tb-dialog tb-confirm"
+      data-coreui-theme="dark"
+      aria-labelledby="tb-confirm-title"
+      onClose={close}
+    >
+      <CModalHeader>
+        <CModalTitle id="tb-confirm-title">
+          <CIcon
+            icon={player ? cilTrash : cilReload}
+            className={player ? 'text-danger me-2' : 'text-warning me-2'}
+          />
+          {player ? '선수 삭제' : '전술 초기화'}
+        </CModalTitle>
+      </CModalHeader>
+      <CModalBody>
+        {player ? (
+          <>
+            <strong className="tb-target">{describe(player)}</strong>이 선수를 명단에서 삭제할까요?
+          </>
+        ) : (
+          <>
+            <p className="mb-2">{team || '현재 팀'}의 전술을 초기화할까요?</p>
+            <div className="tb-detail">
+              감독 이름과 선수 명단이 지워지고 포메이션은 4-3-3으로 돌아갑니다.
+            </div>
+          </>
+        )}
+      </CModalBody>
+      <CModalFooter>
+        <CButton color="secondary" variant="outline" onClick={close}>
+          취소
+        </CButton>
+        <CButton color={player ? 'danger' : 'warning'} onClick={confirm}>
+          {player ? '삭제' : '초기화'}
+        </CButton>
+      </CModalFooter>
     </CModal>
   )
 }
@@ -231,33 +291,32 @@ function Editor({ teams, team, setTeam, storageKey, children }) {
   const { players, coach, formation } = board
   const fieldId = React.useId()
   const coachStart = React.useRef(null)
+  const [saveFailed, setSaveFailed] = React.useState(false)
+  function persist(next) {
+    setBoard(next)
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(next))
+      setSaveFailed(false)
+    } catch {
+      setSaveFailed(true)
+    }
+  }
   function change(next, previous = board) {
     setPast((history) => [...history.slice(-99), previous])
-    setBoard(next)
+    persist(next)
   }
   function undo() {
-    setBoard(past.at(-1))
+    persist(past.at(-1))
     setPast(past.slice(0, -1))
-  }
-  function save() {
-    try {
-      localStorage.setItem(storageKey, JSON.stringify(board))
-    } catch {
-      window.alert('저장하지 못했습니다. 브라우저 저장 공간을 확인하세요.')
-    }
   }
   function apply(next) {
     change({ ...board, players: next })
     setDialog(null)
   }
-  function remove(p) {
-    if (window.confirm(describe(p) + ' 선수를 삭제할까요?'))
-      apply(players.filter((item) => item.id !== p.id))
-  }
   const edit = (player) => setDialog({ mode: 'edit', player })
   const context = (event, p) => {
     event.preventDefault()
-    remove(p)
+    setDialog({ mode: 'delete', player: p })
   }
   return (
     <div className="tb-layout">
@@ -269,35 +328,25 @@ function Editor({ teams, team, setTeam, storageKey, children }) {
         <CCard className="tb-settings">
           <CCardBody>
             <div className="tb-actions">
+              <h2 className="h5 fw-bold me-auto mb-0">전술 설정</h2>
+              <span title="되돌리기">
+                <CButton aria-label="되돌리기" disabled={!past.length} onClick={undo}>
+                  <CIcon icon={cilActionUndo} size="lg" />
+                </CButton>
+              </span>
               <CButton
-                size="sm"
-                color="light"
-                variant="outline"
-                disabled={!past.length}
-                onClick={undo}
+                title="초기화"
+                aria-label="초기화"
+                onClick={() => setDialog({ mode: 'reset' })}
               >
-                ↶ 되돌리기
-              </CButton>
-              <CButton
-                size="sm"
-                color="light"
-                variant="outline"
-                onClick={() => {
-                  if (
-                    window.confirm(
-                      '현재 팀의 감독, 포메이션, 선수 명단을 모두 초기화할까요? 저장한 전술은 다시 저장할 때까지 유지됩니다.',
-                    )
-                  )
-                    change(empty)
-                }}
-              >
-                ↻ 초기화
-              </CButton>
-              <CButton size="sm" className="tb-add" onClick={save}>
-                전술 저장
+                <CIcon icon={cilReload} size="lg" />
               </CButton>
             </div>
-            <h2 className="h5 fw-bold mb-3">전술 설정</h2>
+            {saveFailed && (
+              <p role="alert" className="text-danger-emphasis">
+                자동 저장에 실패했습니다. 브라우저 저장 공간을 확인하세요.
+              </p>
+            )}
             <div className="tb-fields">
               <label htmlFor={fieldId + '-tb-team'}>팀 이름</label>
               <CFormSelect
@@ -315,6 +364,7 @@ function Editor({ teams, team, setTeam, storageKey, children }) {
               <label htmlFor={fieldId + '-tb-coach'}>감독</label>
               <CFormInput
                 id={fieldId + '-tb-coach'}
+                autoComplete="off"
                 placeholder="감독 이름"
                 value={coach}
                 onFocus={() => {
@@ -325,7 +375,7 @@ function Editor({ teams, team, setTeam, storageKey, children }) {
                   if (coachStart.current) {
                     change(next, coachStart.current)
                     coachStart.current = null
-                  } else setBoard(next)
+                  } else persist(next)
                 }}
               />
               <label htmlFor={fieldId + '-tb-formation'}>포메이션</label>
@@ -373,18 +423,34 @@ function Editor({ teams, team, setTeam, storageKey, children }) {
               variant="outline"
               onClick={() => setDialog({ mode: 'swap' })}
             >
-              ⇄ 선수 교체
+              <CIcon icon={cilSwapHorizontal} className="me-2" />
+              선수 교체
             </CButton>
           </CCardBody>
         </CCard>
       </div>
-      {dialog && (
-        <PlayerDialog
-          dialog={dialog}
-          players={players}
+      {dialog?.mode === 'reset' || dialog?.mode === 'delete' ? (
+        <ConfirmDialog
+          player={dialog.player}
+          team={team}
           close={() => setDialog(null)}
-          apply={apply}
+          confirm={() => {
+            if (dialog.mode === 'delete') apply(players.filter((p) => p.id !== dialog.player.id))
+            else {
+              change(empty)
+              setDialog(null)
+            }
+          }}
         />
+      ) : (
+        dialog && (
+          <PlayerDialog
+            dialog={dialog}
+            players={players}
+            close={() => setDialog(null)}
+            apply={apply}
+          />
+        )
       )}
     </div>
   )
