@@ -17,8 +17,6 @@
   width: 44px;
   height: 44px;
   padding: 0;
-  font-size: 2rem;
-  line-height: 1;
   color: #fff;
 }
 .tb-header .tb-back:hover {
@@ -28,6 +26,7 @@
   --orange: #ff913e;
   container-type: inline-size;
   padding: clamp(12px, 2vw, 24px);
+  padding-top: 4px;
   color: #f5f8ff;
   background: #101724;
   min-height: 100dvh;
@@ -47,25 +46,56 @@
 .tb-page .btn:disabled {
   opacity: 0.7;
 }
-.tb-page .tb-accent:disabled {
+.tb-page .tb-accent[aria-pressed='true'] {
   color: #181e27;
   background: var(--orange);
   border-color: transparent;
   font-weight: 700;
 }
-.tb-page .tb-accent[aria-current] {
-  opacity: 1;
-}
+
 .tb-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 1rem;
-  margin-top: 1.25rem;
+  column-gap: 1rem;
+  margin-top: 0.75rem;
+}
+.tb-match {
+  grid-column: 1 / -1;
+}
+.tb-panel {
+  margin-top: 1rem;
+  min-width: 0;
+}
+.tb-panel .tb-settings {
+  max-height: 80dvh;
+}
+.tb-scroll {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scrollbar-width: none;
+  border-radius: inherit;
+}
+.tb-scroll::-webkit-scrollbar {
+  display: none;
+}
+.tb-scroll:focus-visible {
+  outline: 2px solid var(--orange);
+  outline-offset: -2px;
 }
 @media (min-width: 1025px) {
   @container (min-width: 760px) {
     .tb-layout {
       grid-template-columns: minmax(0, 65fr) minmax(280px, 35fr);
+    }
+    /* The pitch alone determines the row height, even with a long roster. */
+    .tb-panel {
+      contain: size;
+      margin-top: 0;
+    }
+    .tb-panel .tb-settings {
+      height: 100%;
+      max-height: none;
     }
   }
 }
@@ -74,7 +104,7 @@
   container-type: inline-size;
   min-height: max(clamp(410px, 124cqw, 700px), calc(100dvh - 230px));
   border-radius: 0.75rem;
-  background: repeating-linear-gradient(#152d46 0 10%, #19334e 10% 20%);
+  background: repeating-linear-gradient(#124c3e 0 10%, #185947 10% 20%);
 }
 .tactic-board-markings {
   position: absolute;
@@ -210,7 +240,9 @@
 .tb-settings tr > :last-child {
   text-align: center;
 }
-.tb-settings td span {
+.tb-number {
+  flex-shrink: 0;
+  line-height: 1;
   display: inline-grid;
   place-items: center;
   width: 1.55rem;
@@ -250,5 +282,148 @@
 }
 .tb-header {
   border-bottom: 1px solid #344154;
-  padding-bottom: 1rem;
+  padding-bottom: 4px;
+}
+.tb-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  margin-bottom: 1rem;
+  padding-bottom: 0.8rem;
+  border-bottom: 1px solid #394559;
+}
+.tb-actions .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-height: 34px;
+  padding: 0.35rem 0.5rem;
+  font-size: 0.8125rem;
+  white-space: nowrap;
+  border-radius: 9px;
+  color: #d5dfed;
+  background: #253346;
+  border: 1px solid #3a495f;
+}
+.tb-actions .btn:hover,
+.tb-actions .btn:focus-visible {
+  color: var(--orange);
+  border-color: var(--orange);
+}
+.tb-actions .btn:disabled {
+  opacity: 0.4;
+}
+.tb-name-text {
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.tb-settings tbody tr {
+  cursor: pointer;
+}
+.tb-settings tbody tr:is(:hover, :focus-within) {
+  background: #303e51;
+  clip-path: inset(0 round 9px);
+}
+.tb-settings :is(td, th):first-child {
+  padding-left: 0.55rem;
+}
+.tb-empty {
+  font-size: 0.85rem;
+  text-align: center;
+  color: #b5c3d7;
+  padding: 1rem 0.25rem;
+  background: #141e2c;
+  border-radius: 0.5rem;
+}
+.tb-name {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  max-width: 100%;
+  color: inherit;
+  font: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+button.tb-marker {
+  padding: 0;
+  color: #101724;
+  font-weight: 800;
+  font-size: clamp(11px, 3cqw, 18px);
+}
+.tb-dialog .modal-content {
+  background: #1c2533;
+  color: #f5f8ff;
+}
+.tb-dialog .form-select {
+  border-radius: 1.5rem;
+}
+.tb-dialog .btn-warning {
+  background: #ff913e;
+  border-color: #ff913e;
+  color: #101724;
+}
+.tb-dialog .modal-content {
+  border: 1px solid #405069;
+  border-radius: 1rem;
+  box-shadow: 0 18px 60px #050c1999;
+  overflow-wrap: anywhere;
+}
+.tb-dialog .modal-title {
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+.tb-dialog .modal-header,
+.tb-dialog .modal-footer {
+  border-color: #354256;
+}
+.tb-dialog .modal-header,
+.tb-dialog .modal-body {
+  padding: 1.25rem;
+}
+.tb-dialog .btn-warning,
+.tb-confirm .btn-danger {
+  font-weight: 600;
+}
+.tb-confirm .btn-danger {
+  color: white;
+  background: #c73949;
+  border-color: #c73949;
+}
+.tb-confirm .btn {
+  min-width: 5rem;
+}
+.tb-confirm .btn-outline-secondary {
+  color: #e3ebf5;
+}
+
+.tb-swap .form-label {
+  color: #becbdd;
+  font-size: 0.9rem;
+}
+.tb-swap .form-select {
+  min-height: 46px;
+  padding-left: 1rem;
+  background-color: #111a28;
+  color: #f5f8ff;
+  border-color: #43536a;
+}
+.tb-swap .form-select:focus {
+  border-color: #ff913e;
+  box-shadow: 0 0 0 3px #ff913e22;
+}
+.tb-swap .modal-footer {
+  border: 0;
+  padding: 0 1rem 1rem;
+}
+.tb-swap .btn-warning {
+  min-height: 44px;
+}
+.tb-swap .modal-body {
+  grid-template-columns: minmax(0, 1fr);
 }
