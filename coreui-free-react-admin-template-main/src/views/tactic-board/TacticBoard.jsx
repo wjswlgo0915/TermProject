@@ -558,7 +558,9 @@ function MatchBoard({ teams, date, matchKey, tabsKey, navigate }) {
             window.history.state?.idx > 0 ? navigate(-1) : navigate('/', { replace: true })
           }
         >
-          ←
+          <svg width="36" height="28" viewBox="0 0 36 28" aria-hidden="true">
+            <path d="M33 14H4M13 5L4 14L13 23" fill="none" stroke="currentColor" strokeWidth="3" />
+          </svg>
         </CButton>
       </header>
       <Editor
