@@ -22,6 +22,7 @@ import {
 } from '@coreui/react'
 
 import CIcon from '@coreui/icons-react'
+import { cilLowVision } from '@coreui/icons'
 import { logo } from 'src/assets/brand/logo'
 import { eye } from 'src/assets/icons/eye'
 
@@ -61,7 +62,7 @@ const Register = () => {
       const userCredential = await createUserWithEmailAndPassword(
         auth,
         email,
-        password
+        password,
       )
 
       await updateProfile(userCredential.user, {
@@ -138,6 +139,7 @@ const Register = () => {
                       <CFormLabel htmlFor="password">
                         비밀번호
                       </CFormLabel>
+
                       <CInputGroup>
                         <CFormInput
                           id="password"
@@ -149,15 +151,26 @@ const Register = () => {
                           minLength={6}
                           required
                         />
+
                         <CInputGroupText>
                           <CButton
                             type="button"
                             color="link"
                             className="p-0 link-secondary"
-                            aria-label="비밀번호 보기"
-                            onClick={() => setShowPassword(!showPassword)}
+                            aria-label={
+                              showPassword
+                                ? '비밀번호 숨기기'
+                                : '비밀번호 보기'
+                            }
+                            aria-pressed={showPassword}
+                            onClick={() =>
+                              setShowPassword(!showPassword)
+                            }
                           >
-                            <CIcon icon={eye} size="sm" />
+                            <CIcon
+                              icon={showPassword ? cilLowVision : eye}
+                              size="sm"
+                            />
                           </CButton>
                         </CInputGroupText>
                       </CInputGroup>
