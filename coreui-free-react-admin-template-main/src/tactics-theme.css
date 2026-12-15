@@ -152,3 +152,22 @@ a:not(.btn) {
 .header-nav li::marker {
   content: "" !important;
 }
+
+.tb-back.btn.btn-link {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  color: #fff;
+}
+.tb-back.btn:hover {
+  background: #243247;
+}
+.header.match-header {
+  --cui-header-min-height: 53px;
+  min-height: 53px;
+}
+.header.match-header > .container-fluid {
+  padding-inline: clamp(12px, 2vw, 24px);
+}

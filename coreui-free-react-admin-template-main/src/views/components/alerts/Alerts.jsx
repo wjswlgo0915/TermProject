@@ -1,3 +1,4 @@
+import { useAppDialog } from '../../../components/AppDialog'
 import React from 'react'
 import {
   CAlert,
@@ -12,6 +13,7 @@ import {
 import { DocsComponents, DocsExample } from 'src/components'
 
 const Alerts = () => {
+  const showDialog = useAppDialog()
   return (
     <CRow>
       <CCol xs={12}>
@@ -130,7 +132,7 @@ const Alerts = () => {
                 color="warning"
                 dismissible
                 onClose={() => {
-                  alert('👋 Well, hi there! Thanks for dismissing me.')
+                  showDialog({ title: '알림', message: '알림을 닫았습니다.' })
                 }}
               >
                 <strong>Go right ahead</strong> and click that dimiss over there on the right.

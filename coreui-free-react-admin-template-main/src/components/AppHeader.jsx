@@ -1,18 +1,20 @@
+import TacticBackButton from './TacticBackButton'
 
+import { useAppDialog } from './AppDialog'
 import React, { useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useMatch, useNavigate } from 'react-router-dom'
 import { onAuthStateChanged, signOut } from 'firebase/auth'
 import { auth } from '../firebase'
 
-import {
-  CContainer,
-  CHeader,
-} from '@coreui/react'
+import { CContainer, CHeader } from '@coreui/react'
 
 const AppHeader = () => {
+  const showDialog = useAppDialog()
   const [user, setUser] = useState(null)
   const [authLoading, setAuthLoading] = useState(true)
   const navigate = useNavigate()
+  const isMatchList = useMatch('/tactics')
+  const isHome = useMatch('/dashboard')
 
   // Firebase 로그인 상태 확인
   useEffect(() => {
@@ -31,14 +33,18 @@ const AppHeader = () => {
       navigate('/authentication/login')
     } catch (error) {
       console.error(error)
-      alert('로그아웃에 실패했습니다.')
+      await showDialog({
+        title: '로그아웃 실패',
+        message: '로그아웃에 실패했습니다.',
+        kind: 'error',
+      })
     }
   }
 
   return (
     <CHeader
       position="sticky"
-      className="p-0"
+      className={isMatchList ? 'p-0 match-header' : 'p-0'}
       style={{
         backgroundColor: '#1c2634',
         borderBottom: '1px solid #354252',
@@ -46,26 +52,35 @@ const AppHeader = () => {
     >
       <CContainer
         fluid
-        className="px-4 d-flex align-items-center justify-content-between"
-        style={{ minHeight: '72px' }}
+        className={
+          isMatchList
+            ? 'd-flex align-items-center justify-content-between'
+            : 'px-4 d-flex align-items-center justify-content-between'
+        }
+        style={{ minHeight: isMatchList ? '52px' : '72px' }}
       >
-        {/* 웹사이트 로고 */}
-        <Link
-          to="/dashboard"
-          className="text-decoration-none d-flex align-items-center gap-2"
-          style={{
-            color: '#ffffff',
-            fontWeight: 'bold',
-            fontSize: '18px',
-          }}
-        >
-          <span style={{ fontSize: '25px' }}>⚽</span>
-          <span>축구 전술 분석</span>
-        </Link>
+        {isMatchList && <TacticBackButton onClick={() => navigate('/dashboard')} />}
+        {isHome && (
+          <span className="home-wordmark">TacticNote</span>
+        )}
+        {!isHome && !isMatchList && (
+          <Link
+            to="/dashboard"
+            className="text-decoration-none d-flex align-items-center gap-2"
+            style={{
+              color: '#ffffff',
+              fontWeight: 'bold',
+              fontSize: '18px',
+            }}
+          >
+            <span style={{ fontSize: '25px' }}>⚽</span>
+            <span>축구 전술 분석</span>
+          </Link>
+        )}
 
         {/* 로그인 상태에 따른 버튼 */}
-        {!authLoading && (
-          <div className="d-flex align-items-center gap-2">
+        {!authLoading && !(isMatchList && user) && (
+          <div className="ms-auto d-flex align-items-center gap-2">
             {user ? (
               <>
                 <span
