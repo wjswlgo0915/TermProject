@@ -97,15 +97,6 @@ function loadBoard(key) {
   return empty
 }
 
-function swapPlayers(players, out, incoming) {
-  const slot = players.find((p) => p.id === out).slot
-  return players.map((p) => {
-    if (p.id === out) return { ...p, slot: '' }
-    if (p.id === incoming) return { ...p, slot }
-    return p
-  })
-}
-
 function PlayerDialog({ dialog, players, close, apply }) {
   const [error, setError] = React.useState('')
   const current = dialog.player
@@ -120,11 +111,9 @@ function PlayerDialog({ dialog, players, close, apply }) {
   const swap = dialog.mode === 'swap'
   const submit = (event) => {
     event.preventDefault()
+    // Substitutions will affect pitch markers separately from the registered roster.
+    if (swap) return
     const data = new FormData(event.currentTarget)
-    if (swap) {
-      apply(swapPlayers(players, data.get('out'), data.get('in')))
-      return
-    }
     const name = data.get('name').trim()
     const number = Number(data.get('number'))
     if (!name) return setError('선수 이름을 입력하세요.')
@@ -243,7 +232,7 @@ function PlayerDialog({ dialog, players, close, apply }) {
             type="submit"
             className={swap ? 'w-100 rounded-pill' : ''}
             color="warning"
-            disabled={swap && (!starters.length || !bench.length)}
+            disabled={swap}
           >
             {swap ? (
               <>

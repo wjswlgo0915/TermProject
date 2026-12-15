@@ -1,13 +1,13 @@
 ﻿/* Limit the full-screen layout to the mounted tactics editor. */
 .sidebar:has(~ .wrapper .tb-page),
-.wrapper:has(.tb-page) > :is(.header, .footer) {
+.min-vh-100:has(> .body .tb-page) > :is(.header, .footer) {
   display: none !important;
 }
 .wrapper:has(.tb-page) {
   padding-inline: 0;
   background: #101724;
 }
-.wrapper > .body > .container-lg:has(> .tb-page) {
+.body > .container-lg:has(> .tb-page) {
   max-width: none;
   padding-inline: 0 !important;
 }
@@ -62,12 +62,16 @@
 .tb-match {
   grid-column: 1 / -1;
 }
+.tb-match [role='group'] .btn {
+  min-height: 44px;
+  padding: 0.5rem 1.125rem;
+  font-size: 1rem;
+  font-weight: 600;
+  border-radius: 0.5rem;
+}
 .tb-panel {
   margin-top: 1rem;
   min-width: 0;
-}
-.tb-panel .tb-settings {
-  max-height: 80dvh;
 }
 .tb-scroll {
   min-height: 0;
@@ -88,14 +92,14 @@
     .tb-layout {
       grid-template-columns: minmax(0, 65fr) minmax(340px, 35fr);
     }
-    /* The pitch alone determines the row height, even with a long roster. */
     .tb-panel {
+      /* Only the pitch sets the grid row height. */
       contain: size;
+      align-self: stretch;
       margin-top: 0;
     }
     .tb-panel .tb-settings {
-      height: 100%;
-      max-height: none;
+      max-height: 100%;
     }
   }
 }
@@ -202,33 +206,46 @@
   font-size: max(12px, 1em);
 }
 .tb-settings.card {
+  container-type: inline-size;
   background: #1c2533;
   color: inherit;
   border-color: #334053;
   border-radius: 0.75rem;
 }
+.tb-settings .tb-scroll {
+  padding: clamp(1rem, 4cqw, 1.5rem);
+  font-size: clamp(1rem, 4cqw, 1.125rem);
+}
+.tb-settings h2.h5 {
+  font-size: clamp(1.25rem, 5cqw, 1.5rem);
+}
+.tb-settings .tb-add,
+.tb-settings .tb-scroll > .btn {
+  font-size: 0.95em;
+  padding: 0.5em 0.8em;
+}
 .tb-fields {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
-  gap: 0.65rem;
-  font-size: 0.9rem;
+  gap: 0.9em;
 }
 .tb-fields :is(input, select) {
   min-width: 0;
   background-color: #111a28;
   color: #fff;
   border-color: #41516a;
-  font-size: 0.9rem;
+  font-size: 1em;
+  min-height: 2.75em;
 }
 .tb-settings .table {
   --cui-table-bg: transparent;
   --cui-table-color: #eef4ff;
   --cui-table-border-color: #344154;
-  font-size: 0.875rem;
+  font-size: 1em;
 }
 .tb-settings :is(th, td) {
-  padding: 0.35rem 0.2rem;
+  padding: 0.6em 0.2rem;
 }
 .tb-settings th {
   color: #b3c0d2;
@@ -251,7 +268,7 @@
   border-radius: 50%;
   background: #f8fafc;
   color: #172235;
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: 700;
 }
 @container (max-width: 320px) {
@@ -299,9 +316,9 @@
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
-  min-height: 34px;
-  padding: 0.35rem 0.5rem;
-  font-size: 0.8125rem;
+  min-height: 38px;
+  padding: 0.4em 0.55em;
+  font-size: 0.9em;
   white-space: nowrap;
   border-radius: 9px;
   color: #d5dfed;
@@ -332,7 +349,7 @@
   padding-left: 0.55rem;
 }
 .tb-empty {
-  font-size: 0.85rem;
+  font-size: 1em;
   text-align: center;
   color: #b5c3d7;
   padding: 1rem 0.25rem;
