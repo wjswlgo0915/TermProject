@@ -106,7 +106,7 @@ const Login = () => {
           <CCol md={8} lg={6} xl={5}>
             <div className="d-flex flex-column gap-4">
 
-              {/* 축구공 이모티콘 로고 */}
+              {/* TacticNote 로고 */}
               <Link
                 to="/dashboard"
                 className="text-center text-decoration-none"
@@ -116,7 +116,7 @@ const Login = () => {
                   fontWeight: 'bold',
                 }}
               >
-                ⚽ 축구 전술 분석
+                TacticNote
               </Link>
 
               <CCard

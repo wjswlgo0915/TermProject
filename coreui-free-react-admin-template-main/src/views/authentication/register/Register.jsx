@@ -24,7 +24,6 @@ import {
 
 import CIcon from '@coreui/icons-react'
 import { cilLowVision } from '@coreui/icons'
-import { logo } from 'src/assets/brand/logo'
 import { eye } from 'src/assets/icons/eye'
 
 const Register = () => {
@@ -71,7 +70,11 @@ const Register = () => {
         displayName: name.trim(),
       })
 
-      await showDialog({ title: '회원가입 완료', message: '회원가입이 완료되었습니다.' })
+      await showDialog({
+        title: '회원가입 완료',
+        message: '회원가입이 완료되었습니다.',
+      })
+
       navigate('/')
     } catch (err) {
       console.error(err.code)
@@ -93,29 +96,91 @@ const Register = () => {
   }
 
   return (
-    <div className="bg-body-tertiary min-vh-100 d-flex flex-row align-items-center">
+    <div
+      className="min-vh-100 d-flex flex-row align-items-center"
+      style={{
+        backgroundColor: '#101825',
+        color: '#ffffff',
+        padding: '40px 0',
+      }}
+    >
+      {/* 입력창 스타일 */}
+      <style>
+        {`
+          .soccer-register-input,
+          .soccer-register-input:focus {
+            background-color: #182332 !important;
+            color: #ffffff !important;
+            border-color: #46556a !important;
+          }
+
+          .soccer-register-input:focus {
+            border-color: #f47a16 !important;
+            box-shadow: 0 0 0 0.2rem rgba(244, 122, 22, 0.15) !important;
+          }
+
+          .soccer-register-input::placeholder {
+            color: #aeb9c8 !important;
+          }
+
+          .soccer-register-input:-webkit-autofill,
+          .soccer-register-input:-webkit-autofill:hover,
+          .soccer-register-input:-webkit-autofill:focus {
+            -webkit-box-shadow: 0 0 0 1000px #182332 inset !important;
+            -webkit-text-fill-color: #ffffff !important;
+            caret-color: #ffffff;
+          }
+        `}
+      </style>
+
       <CContainer>
         <CRow className="justify-content-center">
           <CCol md={8} lg={6} xl={5}>
-            <div className="d-flex flex-column gap-4 text-center">
-              <div>
-                <CIcon icon={logo} height={48} />
-              </div>
+            <div className="d-flex flex-column gap-4">
 
-              <CCard className="p-4">
+              {/* TacticNote 로고 */}
+              <Link
+                to="/dashboard"
+                className="text-center text-decoration-none"
+                style={{
+                  color: '#ffffff',
+                  fontSize: '27px',
+                  fontWeight: 'bold',
+                }}
+              >
+                TacticNote
+              </Link>
+
+              {/* 회원가입 카드 */}
+              <CCard
+                className="p-4"
+                style={{
+                  backgroundColor: '#1c2634',
+                  color: '#ffffff',
+                  border: '1px solid #354252',
+                  borderRadius: '10px',
+                }}
+              >
                 <CCardBody className="d-flex flex-column gap-4">
+
                   <h2 className="h5 text-center mb-0">
                     회원가입
                   </h2>
 
                   <CForm
-                    className="row gy-3 text-start"
+                    className="row gy-3"
                     onSubmit={handleSubmit}
                   >
+
+                    {/* 이름 */}
                     <CCol xs={12}>
-                      <CFormLabel htmlFor="name">이름</CFormLabel>
+                      <CFormLabel htmlFor="name">
+                        이름
+                      </CFormLabel>
+
                       <CFormInput
                         id="name"
+                        className="soccer-register-input"
                         placeholder="이름을 입력하세요"
                         autoComplete="name"
                         value={name}
@@ -124,12 +189,17 @@ const Register = () => {
                       />
                     </CCol>
 
+                    {/* 이메일 */}
                     <CCol xs={12}>
-                      <CFormLabel htmlFor="email">이메일</CFormLabel>
+                      <CFormLabel htmlFor="email">
+                        이메일
+                      </CFormLabel>
+
                       <CFormInput
                         id="email"
                         type="email"
-                        placeholder="your@email.com"
+                        className="soccer-register-input"
+                        placeholder="이메일을 입력하세요"
                         autoComplete="email"
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
@@ -137,6 +207,7 @@ const Register = () => {
                       />
                     </CCol>
 
+                    {/* 비밀번호 */}
                     <CCol xs={12}>
                       <CFormLabel htmlFor="password">
                         비밀번호
@@ -146,6 +217,7 @@ const Register = () => {
                         <CFormInput
                           id="password"
                           type={showPassword ? 'text' : 'password'}
+                          className="soccer-register-input"
                           placeholder="6자 이상 입력"
                           autoComplete="new-password"
                           value={password}
@@ -154,11 +226,17 @@ const Register = () => {
                           required
                         />
 
-                        <CInputGroupText>
+                        <CInputGroupText
+                          style={{
+                            backgroundColor: '#182332',
+                            borderColor: '#46556a',
+                          }}
+                        >
                           <CButton
                             type="button"
                             color="link"
-                            className="p-0 link-secondary"
+                            className="p-0"
+                            style={{ color: '#aeb9c8' }}
                             aria-label={
                               showPassword
                                 ? '비밀번호 숨기기'
@@ -178,13 +256,16 @@ const Register = () => {
                       </CInputGroup>
                     </CCol>
 
+                    {/* 비밀번호 확인 */}
                     <CCol xs={12}>
                       <CFormLabel htmlFor="confirmPassword">
                         비밀번호 확인
                       </CFormLabel>
+
                       <CFormInput
                         id="confirmPassword"
                         type="password"
+                        className="soccer-register-input"
                         placeholder="비밀번호를 다시 입력하세요"
                         autoComplete="new-password"
                         value={confirmPassword}
@@ -195,6 +276,7 @@ const Register = () => {
                       />
                     </CCol>
 
+                    {/* 오류 메시지 */}
                     {error && (
                       <CCol xs={12}>
                         <div className="text-danger small">
@@ -203,26 +285,41 @@ const Register = () => {
                       </CCol>
                     )}
 
+                    {/* 회원가입 버튼 */}
                     <CCol xs={12}>
                       <CButton
-                        color="primary"
                         type="submit"
                         className="w-100"
                         disabled={loading}
+                        style={{
+                          backgroundColor: '#f47a16',
+                          borderColor: '#f47a16',
+                          color: '#ffffff',
+                          fontWeight: 'bold',
+                        }}
                       >
                         {loading ? '가입 중...' : '회원가입'}
                       </CButton>
                     </CCol>
+
                   </CForm>
                 </CCardBody>
               </CCard>
 
-              <div className="text-body-secondary">
+              {/* 로그인 화면 이동 */}
+              <div
+                className="text-center"
+                style={{ color: '#aeb9c8' }}
+              >
                 이미 계정이 있나요?{' '}
-                <Link to="/authentication/login">
+                <Link
+                  to="/authentication/login"
+                  style={{ color: '#f47a16' }}
+                >
                   로그인
                 </Link>
               </div>
+
             </div>
           </CCol>
         </CRow>
