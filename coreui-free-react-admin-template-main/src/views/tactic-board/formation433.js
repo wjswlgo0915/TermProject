@@ -1,7 +1,9 @@
 ﻿// The first and last lines are defence and attack. Each middle line is independent.
 export function parseFormation(value) {
   if (!value) return { rows: [], error: '' }
-  if (!/^[1-9][0-9]*(?:-[1-9][0-9]*){2,4}$/.test(value)) return { rows: [], error: '' }
+  if (!/^[1-9](?:-[1-9]){2,4}$/.test(value)) {
+    return { rows: [], error: '4-2-3-1 형식으로 입력해 주세요.' }
+  }
   const rows = value.split('-').map(Number)
   const total = rows.reduce((sum, count) => sum + count, 0)
   let error = ''
@@ -44,12 +46,15 @@ export function buildFormation(rows) {
 }
 
 // Fill repeated positions in roster order without changing the registered lineup.
-export function placeStarters(slots, players, overrides = {}) {
+export function placeStarters(slots, players, overrides = {}, substitutions = {}) {
   const remaining = players.filter((player) => player.slot)
+  const bench = new Map(players.filter((p) => !p.slot).map((p) => [p.id, p]))
   return slots.map((slot) => {
     const position = overrides[slot.id] ?? slot.position
     const index = remaining.findIndex((player) => player.position === position)
-    const player = index === -1 ? undefined : remaining.splice(index, 1)[0]
-    return { ...slot, position, player }
+    const starter = index === -1 ? undefined : remaining.splice(index, 1)[0]
+    const replacement = starter && bench.get(substitutions[starter.id])
+    if (replacement) bench.delete(replacement.id)
+    return { ...slot, position, starter, player: replacement ?? starter }
   })
 }

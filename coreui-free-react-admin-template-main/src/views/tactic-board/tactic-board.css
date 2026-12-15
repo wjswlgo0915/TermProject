@@ -63,9 +63,9 @@
   grid-column: 1 / -1;
 }
 .tb-match [role='group'] .btn {
-  min-height: 44px;
-  padding: 0.5rem 1.125rem;
-  font-size: 1rem;
+  min-height: 52px;
+  padding: 0.625rem clamp(0.75rem, 2.5vw, 1.5rem);
+  font-size: 1.125rem;
   font-weight: 600;
   border-radius: 0.5rem;
 }
@@ -176,8 +176,10 @@
 }
 .tb-spot {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   width: 100%;
   justify-items: center;
+  text-align: center;
   border: 0;
   padding: 0;
   background: transparent;
@@ -188,10 +190,15 @@
     0 1px 3px #001e19,
     0 0 4px #001e19;
 }
+.tactic-board-player {
+  --marker-size: clamp(25px, 9.6cqw, 100px);
+}
 .tb-marker {
   display: grid;
   place-items: center;
-  width: clamp(25px, 9.6cqw, 100px);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  width: var(--marker-size);
   aspect-ratio: 1;
   border-radius: 50%;
   background: linear-gradient(#ff961d, #eb7000);
@@ -205,12 +212,47 @@
   background: #149e6e;
   border-color: #7ce6b9;
 }
-.tb-spot:is(:hover, :focus-visible) .tb-marker {
+button.tb-spot:is(:hover, :focus-visible) .tb-marker,
+.tb-substitution > .tb-marker:is(:hover, :focus-visible) {
   outline: 2px solid white;
   outline-offset: 2px;
 }
+.tb-substitution {
+  isolation: isolate;
+  user-select: none;
+}
+.tb-substitution > .tb-marker {
+  grid-area: 1 / 1;
+  padding: 0;
+  color: white;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.tb-substitution > .tb-marker,
+.tb-substitution-label {
+  transform: translate(
+    calc(var(--marker-size) * var(--step) * 0.24),
+    calc(var(--marker-size) * var(--step) * 0.12)
+  );
+}
+.tb-substitution > .tb-marker[aria-pressed='true'] {
+  cursor: default;
+}
+.tb-substitution > .tb-marker[aria-pressed='false'] {
+  background: #88939e;
+  border-color: #c5cdd6;
+}
+.tb-substitution-label {
+  grid-row: 2;
+  /* Keep the text below the lowest circle while centering it on the selected one. */
+  position: relative;
+  top: calc(var(--marker-size) * (var(--last-step) - var(--step)) * 0.12);
+}
 .tb-position,
 .tb-pitch-name {
+  width: 100%;
+  min-width: 0;
+  text-align: center;
   background: transparent;
   font-weight: 700;
   margin-top: 0.35cqw;
@@ -229,8 +271,8 @@
   .tb-spot {
     font-size: 9px;
   }
-  .tb-marker {
-    width: 8.5cqw;
+  .tactic-board-player {
+    --marker-size: 8.5cqw;
   }
 }
 .tb-settings.card {
