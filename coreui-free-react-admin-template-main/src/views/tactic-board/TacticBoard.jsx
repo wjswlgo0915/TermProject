@@ -90,7 +90,7 @@ const describe = (p) => p.position + ' · ' + p.name + ' ' + p.number + '번'
 function loadBoard(key) {
   try {
     const saved = JSON.parse(localStorage.getItem(key))
-    if (Array.isArray(saved?.players)) return saved
+    if (Array.isArray(saved?.players)) return { ...saved, coach: (saved.coach ?? '').trimStart() }
   } catch {
     // Editing still works when browser storage is unavailable.
   }
@@ -320,7 +320,8 @@ function Editor({ teams, team, setTeam, storageKey, children }) {
     setPast((history) => [...history.slice(-99), previous])
     persist(next)
   }
-  function updateCoach(value) {
+  function updateCoach(input) {
+    const value = input.trimStart()
     // Record completed syllables, not intermediate Korean IME keystrokes.
     const previous = lastCoach.current
     if (previous === value) return
@@ -411,7 +412,7 @@ function Editor({ teams, team, setTeam, storageKey, children }) {
                   updateCoach(event.currentTarget.value)
                 }}
                 onChange={(event) => {
-                  if (composing.current) setBoard({ ...board, coach: event.target.value })
+                  if (composing.current) setBoard({ ...board, coach: event.target.value.trimStart() })
                   else updateCoach(event.target.value)
                 }}
               />
@@ -513,39 +514,62 @@ const TacticBoard = () => {
   return <MatchBoard key={tabsKey} {...{ teams, date, matchKey, tabsKey, navigate }} />
 }
 
+function boardKey(matchKey, team, id) {
+  return 'tacticnote:board:v1:' + JSON.stringify(id === 1 ? [matchKey, team] : [matchKey, team, id])
+}
+
 function MatchBoard({ teams, date, matchKey, tabsKey, navigate }) {
   const [tabs, setTabs] = React.useState(() => {
     try {
       const saved = JSON.parse(localStorage.getItem(tabsKey))
-      if (Array.isArray(saved) && saved.length && saved.every((team) => typeof team === 'string'))
-        return saved
+      if (Array.isArray(saved) && saved.length) {
+        // Keep the original storage keys when upgrading the old list of team names.
+        if (saved.every((team) => typeof team === 'string'))
+          return saved.map((team, i) => ({ team, id: i + 1 }))
+        if (saved.every((tab) => tab?.id && typeof tab.team === 'string')) return saved
+      }
     } catch {
       // The original single-board data is still read using its existing key.
     }
-    return [teams[0] ?? '']
+    return [{ team: teams[0] ?? '', id: 1 }]
   })
   const [index, setIndex] = React.useState(0)
   const [tabsError, setTabsError] = React.useState(false)
-  const team = teams.includes(tabs[index]) ? tabs[index] : (teams[0] ?? '')
-  const storageKey =
-    'tacticnote:board:v1:' +
-    JSON.stringify(index === 0 ? [matchKey, team] : [matchKey, team, index + 1])
+  const [deleting, setDeleting] = React.useState(null)
+  const team = teams.includes(tabs[index].team) ? tabs[index].team : (teams[0] ?? '')
+  const storageKey = boardKey(matchKey, team, tabs[index].id)
 
   function updateTabs(next) {
-    setTabs(next)
     try {
       localStorage.setItem(tabsKey, JSON.stringify(next))
+      setTabs(next)
       setTabsError(false)
+      return true
     } catch {
       setTabsError(true)
+      return false
     }
   }
   function addTactic() {
-    updateTabs([...tabs, team])
-    setIndex(tabs.length)
+    if (updateTabs([...tabs, { team, id: crypto.randomUUID() }])) setIndex(tabs.length)
   }
   function selectTeam(value) {
-    updateTabs(tabs.map((previous, i) => (i === index ? value : previous)))
+    updateTabs(tabs.map((tab, i) => (i === index ? { ...tab, team: value } : tab)))
+  }
+  function deleteTactic() {
+    if (deleting === null || deleting === 0) return
+    const removed = tabs[deleting]
+    const remaining = tabs.filter((_, i) => i !== deleting)
+    setDeleting(null)
+    if (!updateTabs(remaining)) return
+    setIndex(deleting < index ? index - 1 : Math.min(index, remaining.length - 1))
+    try {
+      for (const name of new Set([...teams, removed.team, ''])) {
+        localStorage.removeItem(boardKey(matchKey, name, removed.id))
+      }
+    } catch {
+      setTabsError(true)
+    }
   }
   return (
     <section className="tb-page" data-coreui-theme="dark" aria-label="축구 전술판">
@@ -575,15 +599,19 @@ function MatchBoard({ teams, date, matchKey, tabsKey, navigate }) {
         </h1>
         {date && <time dateTime={date}>{String(date).replaceAll('-', '.')}</time>}
         <div className="d-flex flex-wrap gap-2 my-3" role="group" aria-label="전술 선택">
-          {tabs.map((_, i) => (
+          {tabs.map((tab, i) => (
             <CButton
-              key={i}
+              key={tab.id}
               size="sm"
               color="light"
               variant="outline"
               className={i === index ? 'tb-accent' : ''}
               aria-pressed={i === index}
               onClick={() => setIndex(i)}
+              onContextMenu={(event) => {
+                event.preventDefault()
+                if (i > 0) setDeleting(i)
+              }}
             >
               {i + 1}번 전술
             </CButton>
@@ -596,6 +624,32 @@ function MatchBoard({ teams, date, matchKey, tabsKey, navigate }) {
           <p role="alert">전술 탭을 저장하지 못했습니다. 브라우저 저장 공간을 확인하세요.</p>
         )}
       </Editor>
+      {deleting !== null && (
+        <CModal
+          visible
+          alignment="center"
+          className="tb-dialog tb-confirm"
+          data-coreui-theme="dark"
+          aria-labelledby="tb-delete-title"
+          onClose={() => setDeleting(null)}
+        >
+          <CModalHeader>
+            <CModalTitle id="tb-delete-title">
+              <CIcon icon={cilTrash} className="text-danger me-2" />
+              전술 삭제
+            </CModalTitle>
+          </CModalHeader>
+          <CModalBody>{deleting + 1}번 전술을 삭제할까요?</CModalBody>
+          <CModalFooter>
+            <CButton color="secondary" variant="outline" onClick={() => setDeleting(null)}>
+              취소
+            </CButton>
+            <CButton color="danger" onClick={deleteTactic}>
+              삭제
+            </CButton>
+          </CModalFooter>
+        </CModal>
+      )}
     </section>
   )
 }

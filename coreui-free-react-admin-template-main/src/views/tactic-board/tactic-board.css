@@ -1,4 +1,4 @@
-/* Limit the full-screen layout to the mounted tactics editor. */
+﻿/* Limit the full-screen layout to the mounted tactics editor. */
 .sidebar:has(~ .wrapper .tb-page),
 .wrapper:has(.tb-page) > :is(.header, .footer) {
   display: none !important;
