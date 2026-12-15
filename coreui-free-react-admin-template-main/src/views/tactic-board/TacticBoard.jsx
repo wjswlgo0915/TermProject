@@ -54,23 +54,33 @@ const Pitch = ({ players, edit, context }) => (
   </div>
 )
 
-const positions = [
-  'GK',
-  'LB',
-  'CB',
-  'RB',
-  'LWB',
-  'RWB',
-  'CDM',
-  'CM',
-  'CAM',
-  'LM',
-  'RM',
-  'LW',
-  'ST',
-  'RW',
-  'CF',
-]
+const positionGroups = {
+  골키퍼: ['GK'],
+  수비수: ['LB', 'LCB', 'CB', 'RCB', 'RB', 'LWB', 'RWB', 'SW'],
+  미드필더: ['LM', 'LCM', 'CM', 'RCM', 'RM', 'CDM', 'CAM', 'LDM', 'RDM', 'LAM', 'RAM'],
+  공격수: ['LW', 'RW', 'ST', 'CF', 'SS'],
+}
+
+// Preferred slots on the fixed 4-3-3 pitch.
+const preferredSlots = {
+  LCB: 'lcb',
+  RCB: 'rcb',
+  LWB: 'lb',
+  RWB: 'rb',
+  SW: 'lcb',
+  LM: 'lcm',
+  LCM: 'lcm',
+  RCM: 'rcm',
+  RM: 'rcm',
+  CDM: 'cdm',
+  CAM: 'cdm',
+  LDM: 'lcm',
+  RDM: 'rcm',
+  LAM: 'lcm',
+  RAM: 'rcm',
+  CF: 'st',
+  SS: 'st',
+}
 
 const empty = { coach: '', formation: '4-3-3', players: [] }
 const describe = (p) => p.position + ' · ' + p.name + ' ' + p.number + '번'
@@ -122,7 +132,8 @@ function PlayerDialog({ dialog, players, close, apply }) {
       data.get('role') === 'starter'
         ? current?.slot && current.position === position
           ? current.slot
-          : (available.find((s) => s.position === position)?.id ??
+          : (available.find((s) => s.id === preferredSlots[position])?.id ??
+            available.find((s) => s.position === position)?.id ??
             (current?.slot || available[0]?.id))
         : ''
     const player = { id: current?.id ?? crypto.randomUUID(), name, number, position, slot }
@@ -148,10 +159,19 @@ function PlayerDialog({ dialog, players, close, apply }) {
             <>
               <CFormSelect
                 label="포지션"
-                options={positions}
                 value={position}
                 onChange={(e) => setPosition(e.target.value)}
-              />
+              >
+                {Object.entries(positionGroups).map(([group, codes]) => (
+                  <optgroup key={group} label={group}>
+                    {codes.map((code) => (
+                      <option key={code} value={code}>
+                        {code}
+                      </option>
+                    ))}
+                  </optgroup>
+                ))}
+              </CFormSelect>
               <CFormInput
                 label="선수 이름"
                 name="name"
@@ -241,7 +261,7 @@ function PlayerDialog({ dialog, players, close, apply }) {
   )
 }
 
-function ConfirmDialog({ player, team, close, confirm }) {
+function ConfirmDialog({ player, close, confirm }) {
   return (
     <CModal
       visible
@@ -257,22 +277,11 @@ function ConfirmDialog({ player, team, close, confirm }) {
             icon={player ? cilTrash : cilReload}
             className={player ? 'text-danger me-2' : 'text-warning me-2'}
           />
-          {player ? '선수 삭제' : '전술 초기화'}
+          {player ? '선수 삭제' : '초기화'}
         </CModalTitle>
       </CModalHeader>
       <CModalBody>
-        {player ? (
-          <>
-            <strong className="tb-target">{describe(player)}</strong>이 선수를 명단에서 삭제할까요?
-          </>
-        ) : (
-          <>
-            <p className="mb-2">{team || '현재 팀'}의 전술을 초기화할까요?</p>
-            <div className="tb-detail">
-              감독 이름과 선수 명단이 지워지고 포메이션은 4-3-3으로 돌아갑니다.
-            </div>
-          </>
-        )}
+        {player ? '이 선수를 명단에서 삭제할까요?' : '현재 팀의 전술을 초기화할까요?'}
       </CModalBody>
       <CModalFooter>
         <CButton color="secondary" variant="outline" onClick={close}>
@@ -292,9 +301,11 @@ function Editor({ teams, team, setTeam, storageKey, children }) {
   const [dialog, setDialog] = React.useState(null)
   const { players, coach, formation } = board
   const fieldId = React.useId()
-  const coachStart = React.useRef(null)
+  const composing = React.useRef(false)
+  const lastCoach = React.useRef(coach)
   const [saveFailed, setSaveFailed] = React.useState(false)
   function persist(next) {
+    lastCoach.current = next.coach
     setBoard(next)
     try {
       localStorage.setItem(storageKey, JSON.stringify(next))
@@ -306,6 +317,22 @@ function Editor({ teams, team, setTeam, storageKey, children }) {
   function change(next, previous = board) {
     setPast((history) => [...history.slice(-99), previous])
     persist(next)
+  }
+  function updateCoach(value) {
+    // Record completed syllables, not intermediate Korean IME keystrokes.
+    const previous = lastCoach.current
+    if (previous === value) return
+    const next = { ...board, coach: value }
+    if (value.startsWith(previous)) {
+      let prefix = previous
+      const steps = Array.from(value.slice(previous.length), (letter) => {
+        const snapshot = { ...board, coach: prefix }
+        prefix += letter
+        return snapshot
+      })
+      setPast((history) => [...history, ...steps].slice(-100))
+      persist(next)
+    } else change(next, { ...board, coach: previous })
   }
   function undo() {
     persist(past.at(-1))
@@ -374,15 +401,16 @@ function Editor({ teams, team, setTeam, storageKey, children }) {
                 autoComplete="off"
                 placeholder="감독 이름"
                 value={coach}
-                onFocus={() => {
-                  coachStart.current = board
+                onCompositionStart={() => {
+                  composing.current = true
                 }}
-                onChange={(e) => {
-                  const next = { ...board, coach: e.target.value }
-                  if (coachStart.current) {
-                    change(next, coachStart.current)
-                    coachStart.current = null
-                  } else persist(next)
+                onCompositionEnd={(event) => {
+                  composing.current = false
+                  updateCoach(event.currentTarget.value)
+                }}
+                onChange={(event) => {
+                  if (composing.current) setBoard({ ...board, coach: event.target.value })
+                  else updateCoach(event.target.value)
                 }}
               />
               <label htmlFor={fieldId + '-tb-formation'}>포메이션</label>
@@ -439,7 +467,7 @@ function Editor({ teams, team, setTeam, storageKey, children }) {
       {dialog?.mode === 'reset' || dialog?.mode === 'delete' ? (
         <ConfirmDialog
           player={dialog.player}
-          team={team}
+
           close={() => setDialog(null)}
           confirm={() => {
             if (dialog.mode === 'delete') apply(players.filter((p) => p.id !== dialog.player.id))

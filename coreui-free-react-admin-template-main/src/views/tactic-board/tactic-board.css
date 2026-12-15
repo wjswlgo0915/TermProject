@@ -1,4 +1,4 @@
-﻿/* Limit the full-screen layout to the mounted tactics editor. */
+/* Limit the full-screen layout to the mounted tactics editor. */
 .sidebar:has(~ .wrapper .tb-page),
 .wrapper:has(.tb-page) > :is(.header, .footer) {
   display: none !important;
@@ -316,15 +316,18 @@
   opacity: 0.4;
 }
 .tb-name span {
-  margin-inline-start: 0.45rem;
-  vertical-align: middle;
+  flex-shrink: 0;
+  line-height: 1;
 }
 .tb-settings tbody tr {
   cursor: pointer;
 }
-.tb-settings tbody tr:hover,
-.tb-settings tbody tr:focus-within {
+.tb-settings tbody tr:is(:hover, :focus-within) {
   background: #303e51;
+  clip-path: inset(0 round 9px);
+}
+.tb-settings :is(td, th):first-child {
+  padding-left: 0.55rem;
 }
 .tb-empty {
   font-size: 0.85rem;
@@ -335,6 +338,10 @@
   border-radius: 0.5rem;
 }
 .tb-name {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  max-width: 100%;
   color: inherit;
   font: inherit;
   background: none;
@@ -394,14 +401,7 @@ button.tb-marker {
 .tb-confirm .btn-outline-secondary {
   color: #e3ebf5;
 }
-.tb-target {
-  display: block;
-  padding: 0.8rem 1rem;
-  margin-bottom: 1rem;
-  background: #111a28;
-  border-radius: 0.6rem;
-}
-.tb-detail,
+
 .tb-swap .form-label {
   color: #becbdd;
   font-size: 0.9rem;
